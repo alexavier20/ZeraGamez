@@ -97,11 +97,11 @@ function SteamRankingCard({ metric }: Readonly<{ metric: SteamRankingMetric }>) 
           {state.games.map((game, index) => (
             <li key={game.id}>
               <Link
-                className="group flex min-h-20 items-center gap-3 px-1 py-3 transition-colors hover:bg-brand-bright/30 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-bright"
+                className="group flex min-h-20 items-center gap-3 px-1 py-3 transition-colors hover:text-brand-bright focus-visible:outline-2 focus-visible:outline-brand-bright"
                 to={`/jogos/${String(game.id)}`}
               >
                 <span
-                  className={`w-5 shrink-0 text-center font-heading text-lg font-semibold tabular-nums ${index === 0 ? 'text-brand-bright' : 'text-text-muted'}`}
+                  className={`w-5 shrink-0 text-center font-heading text-lg font-semibold tabular-nums group-hover:text-brand-bright ${index === 0 ? 'text-brand-bright' : 'text-text-muted'}`}
                 >
                   {String(index + 1).padStart(2, '0')}
                 </span>
@@ -117,12 +117,12 @@ function SteamRankingCard({ metric }: Readonly<{ metric: SteamRankingMetric }>) 
                     <Gamepad2 aria-hidden="true" size={18} strokeWidth={1.5} />
                   </span>
                 )}
-                <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold text-content-primary">
+                <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold text-content-primary group-hover:text-brand-bright">
                   {game.name}
                 </span>
                 <ArrowUpRight
                   aria-hidden="true"
-                  className="shrink-0 text-text-muted transition-colors group-hover:text-brand-bright"
+                  className="shrink-0 text-text-muted"
                   size={18}
                   strokeWidth={1.5}
                 />

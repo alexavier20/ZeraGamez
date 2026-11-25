@@ -1,0 +1,79 @@
+.orbiting-carousel-stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.orbiting-carousel-track {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  outline: none;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.orbiting-carousel-track[data-held='true'] {
+  cursor: grabbing;
+}
+
+.orbiting-carousel-track:focus-visible
+  .orbiting-carousel-slot[data-front='true']
+  .orbiting-carousel-card {
+  box-shadow: 0 0 0 2px #fff, var(--orbiting-carousel-shadow);
+}
+
+.orbiting-carousel-slot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.orbiting-carousel-float {
+  width: 100%;
+  height: 100%;
+  animation: orbiting-carousel-drift 6s ease-in-out infinite;
+}
+
+.orbiting-carousel-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--color-bg-secondary, #19191c);
+  box-shadow: var(--orbiting-carousel-shadow);
+  transform-style: preserve-3d;
+}
+
+.orbiting-carousel-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.orbiting-carousel-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@keyframes orbiting-carousel-drift {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(calc(-1 * var(--orbiting-lift))) rotate(var(--orbiting-sway));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbiting-carousel-float {
+    animation: none;
+  }
+}

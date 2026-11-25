@@ -5,7 +5,6 @@ import { Link } from 'react-router';
 import { getMostAnticipatedGames } from '@/features/games/api/game-search-client';
 import { getReleaseCountdown } from '@/features/games/model/release-countdown';
 import { headerRoutes } from '@/shared/components/header/header.config';
-import { DiagonalSwipeButton } from '@/shared/components/DiagonalSwipeButton';
 import { HomeSectionHeading } from '@/shared/components/HomeSectionHeading';
 
 import type { GameSearchResult } from '../../../../shared/contracts/game-search';
@@ -156,10 +155,13 @@ export function MostAnticipatedSection() {
     <section aria-labelledby="most-anticipated-title" className="pt-10 sm:pt-14">
       <HomeSectionHeading
         action={
-          <DiagonalSwipeButton size="compact" to={headerRoutes.hype}>
+          <Link
+            className="inline-flex items-center gap-2 text-sm font-semibold text-brand-bright transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-bright"
+            to={headerRoutes.hype}
+          >
             Ver mais
             <ArrowRight aria-hidden="true" size={18} strokeWidth={1.5} />
-          </DiagonalSwipeButton>
+          </Link>
         }
         id="most-anticipated-title"
         title="Mais hypados"

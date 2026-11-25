@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router';
 
 import { MostAnticipatedSection } from '@/features/games/components/MostAnticipatedSection';
 import { RecentReviewsSection } from '@/features/games/components/RecentReviewsSection';
@@ -7,7 +8,6 @@ import { DailyReleasesCarousel } from '@/features/releases/components/DailyRelea
 import { useReleases } from '@/features/releases/hooks/use-releases';
 import { todayInSaoPaulo } from '@/features/releases/model/release-calendar';
 import { headerRoutes } from '@/shared/components/header/header.config';
-import { DiagonalSwipeButton } from '@/shared/components/DiagonalSwipeButton';
 import { HomeCarouselSkeleton } from '@/shared/components/HomeCarouselSkeleton';
 import { HomeFooter } from '@/shared/components/HomeFooter';
 import { HomeHeroCarousel } from '@/shared/components/HomeHeroCarousel';
@@ -22,10 +22,13 @@ function DailyReleasesSection() {
     <section aria-labelledby="today-releases-title" className="pt-10 sm:pt-14">
       <HomeSectionHeading
         action={
-          <DiagonalSwipeButton size="compact" to={headerRoutes.releases}>
+          <Link
+            className="inline-flex items-center gap-2 text-sm font-semibold text-brand-bright transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-bright"
+            to={headerRoutes.releases}
+          >
             Ver calendário
             <ArrowRight aria-hidden="true" size={18} strokeWidth={1.5} />
-          </DiagonalSwipeButton>
+          </Link>
         }
         id="today-releases-title"
         title="Lançamentos do dia"

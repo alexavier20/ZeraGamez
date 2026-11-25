@@ -186,6 +186,14 @@
     box-shadow: inset 0 0 0 2px var(--color-brand-bright);
   }
 
+  .home-hero-cta {
+    transition: filter 320ms ease-in-out;
+  }
+
+  .home-hero-cta:hover {
+    filter: brightness(0.94);
+  }
+
   .diagonal-swipe-button {
     --button-background: transparent;
     --button-border: var(--color-brand-bright);
@@ -253,9 +261,19 @@
     --button-text: #fff;
   }
 
+  .diagonal-swipe-button[data-tone='on-dark']::before {
+    background-color: var(--color-app);
+  }
+
   .diagonal-swipe-button[data-variant='solid'][data-tone='on-dark'] {
     --button-border: var(--color-brand-bright);
     --button-text: var(--color-brand-ink);
+  }
+
+  .diagonal-swipe-button[data-tone='on-dark']:hover,
+  .diagonal-swipe-button[data-tone='on-dark']:focus-visible {
+    --button-border: var(--color-app);
+    color: #fff;
   }
 
   .diagonal-swipe-button[data-size='compact'] {
@@ -275,6 +293,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .home-hero-cta,
     .diagonal-swipe-button,
     .diagonal-swipe-button::before {
       transition: none;
