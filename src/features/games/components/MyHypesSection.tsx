@@ -552,7 +552,7 @@ function AuthenticatedMyHypesSection({ userId }: Readonly<{ userId: string }>) {
           >
             {visibleGames.map((game) => (
               <li className="mx-auto h-full w-full max-w-[320px]" key={game.igdbId}>
-                <article className="group isolate relative flex h-full min-h-[164px] min-w-0 overflow-hidden border border-border bg-surface transition-colors duration-150 hover:border-border">
+                <article className="group isolate relative flex h-full min-h-[164px] min-w-0 overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-150 hover:border-border">
                   {game.coverUrl === null ? (
                     <span
                       aria-hidden="true"
@@ -621,7 +621,7 @@ function AuthenticatedMyHypesSection({ userId }: Readonly<{ userId: string }>) {
               <button
                 aria-haspopup="dialog"
                 aria-label="Novo hype"
-                className="group flex min-h-[164px] w-full flex-col items-center justify-center gap-3 border-2 border-dashed border-border bg-transparent text-text-muted transition-colors duration-150 enabled:hover:border-brand enabled:hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+                className="group flex min-h-[164px] w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border bg-transparent text-text-muted transition-colors duration-150 enabled:hover:border-brand enabled:hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
                 disabled={savingGameId !== null || removingGameId !== null}
                 onClick={openAddModal}
                 type="button"

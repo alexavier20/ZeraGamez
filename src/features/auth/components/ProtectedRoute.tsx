@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 
 import { useAuth } from '@/features/auth/context/AuthProvider';
 import { savePendingAuthIntent } from '@/features/auth/model/pending-auth-intent';
+import { headerRoutes } from '@/shared/components/header/header.config';
 import { ProtectedPageLoading } from '@/shared/components/LoadingSkeletons';
 
 interface ProtectedRouteProps {
@@ -17,10 +18,20 @@ const protectedReturnPaths = [
   '/perfil',
 ] as const;
 
-type ProtectedReturnPath = (typeof protectedReturnPaths)[number];
+type ProtectedReturnPath = (typeof protectedReturnPaths)[number] | typeof headerRoutes.tierLists;
 
-function isProtectedReturnPath(pathname: string): pathname is ProtectedReturnPath {
-  return protectedReturnPaths.some((path) => path === pathname);
+function getProtectedReturnPath(pathname: string): ProtectedReturnPath | null {
+  const exactPath = protectedReturnPaths.find((path) => path === pathname);
+  if (exactPath !== undefined) return exactPath;
+
+  if (
+    pathname === headerRoutes.tierLists ||
+    pathname.startsWith(`${headerRoutes.tierLists}/`)
+  ) {
+    return headerRoutes.tierLists;
+  }
+
+  return null;
 }
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
@@ -33,11 +44,12 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   useEffect(() => {
     let active = true;
     const canRedirectAfterAuthCheck = needsAuthentication && !logoutNavigationPending;
-    if (canRedirectAfterAuthCheck && isProtectedReturnPath(pathname)) {
+    const returnTo = canRedirectAfterAuthCheck ? getProtectedReturnPath(pathname) : null;
+    if (returnTo !== null) {
       savePendingAuthIntent(sessionStorage, {
         version: 1,
         type: 'navigate',
-        returnTo: pathname,
+        returnTo,
       });
     }
     queueMicrotask(() => {

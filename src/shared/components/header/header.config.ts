@@ -5,8 +5,10 @@ export const headerRoutes = {
   reviews: '/avaliacoes',
   releases: '/lancamentos',
   lists: '/minhas-listas',
+  tierLists: '/minhas-listas/tier',
   hype: '/to-no-hype',
   createList: '/minhas-listas/nova',
+  createTierList: '/minhas-listas/tier/nova',
   profile: '/perfil',
 } as const;
 

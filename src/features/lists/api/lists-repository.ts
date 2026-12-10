@@ -31,8 +31,13 @@ interface SelectRowPort {
   select(columns: string): SingleRowPort;
 }
 
+interface UpdateListPort {
+  eq(column: 'id', value: number): SelectRowPort;
+}
+
 interface ListsTablePort {
   insert(values: CreatedListInsert): SelectRowPort;
+  update?(values: { readonly is_favorite: boolean }): UpdateListPort;
 }
 
 interface SupabaseListsPort {
@@ -52,6 +57,7 @@ export interface ListsRepository {
   moveGameInList(listId: number, igdbId: number, position: number): Promise<void>;
   removeGameFromList(listId: number, igdbId: number): Promise<boolean>;
   setCompleted?(game: CompletedGameSnapshot, desired: boolean): Promise<boolean>;
+  setListFavorite?(listId: number, desired: boolean): Promise<void>;
   setListCoverGameIds?(listId: number, igdbIds: readonly number[]): Promise<void>;
   setWantToPlay(game: CompletedGameSnapshot, desired: boolean): Promise<boolean>;
   updateList(listId: number, input: CreateListInput): Promise<void>;
@@ -97,6 +103,7 @@ const listSummaryRowSchema = z.object({
   description: z.string().max(500).nullable(),
   game_count: z.number().int().nonnegative().refine(Number.isSafeInteger),
   id: databaseIdSchema,
+  is_favorite: z.boolean().default(false),
   name: z.string().min(1).max(80),
   system_key: z.enum(['completed', 'want_to_play']).nullable(),
 });
@@ -109,6 +116,7 @@ const createdListRowSchema = z.object({
   name: z.string().min(1).max(80),
   system_key: z.null(),
 });
+const updatedListRowSchema = z.object({ id: databaseIdSchema });
 
 const databaseIdArraySchema = z.array(databaseIdSchema);
 const listCoverGameRowsSchema = z.array(z.object({ igdb_id: databaseIdSchema })).max(3);
@@ -187,6 +195,7 @@ export function createSupabaseListsRepository(client: SupabaseListsPort): ListsR
         ...createdList,
         covers: [],
         game_count: 0,
+        is_favorite: false,
       });
     },
 
@@ -323,6 +332,23 @@ export function createSupabaseListsRepository(client: SupabaseListsPort): ListsR
       );
     },
 
+    async setListFavorite(listId: number, desired: boolean): Promise<void> {
+      const normalizedListId = parseInput(databaseIdSchema, listId);
+      const normalizedDesired = parseInput(desiredStateInputSchema, desired);
+      const listsTable = client.from('lists');
+      const updateFavorite = listsTable.update?.bind(listsTable);
+      if (updateFavorite === undefined) throw new DataError('unexpected');
+
+      await readData(
+        () =>
+          updateFavorite({ is_favorite: normalizedDesired })
+            .eq('id', normalizedListId)
+            .select('id')
+            .single(),
+        updatedListRowSchema,
+      );
+    },
+
     async setCompleted(game: CompletedGameSnapshot, desired: boolean): Promise<boolean> {
       const normalizedGame = parseInput(completedGameSnapshotInputSchema, game);
       const normalizedDesired = parseInput(desiredStateInputSchema, desired);
@@ -433,6 +459,7 @@ function toUserListSummary(row: z.infer<typeof listSummaryRowSchema>): UserListS
     description: row.description,
     gameCount: row.game_count,
     id: row.id,
+    isFavorite: row.is_favorite,
     name: row.name,
     systemKey: row.system_key,
   });

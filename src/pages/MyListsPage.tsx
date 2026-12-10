@@ -1,12 +1,11 @@
-import { ChevronLeft, ChevronRight, Pin, Plus, Settings } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Pin, Plus, Settings } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useSearchParams } from 'react-router';
 
 import { AddGamesToListModal } from '@/features/lists/components/AddGamesToListModal';
 import { DeleteListModal } from '@/features/lists/components/DeleteListModal';
 import { ListDetailsModal } from '@/features/lists/components/ListDetailsModal';
 import { isListsOperationCancelled, useLists } from '@/features/lists/context/ListsProvider';
-import { TierListsSection } from '@/features/tier-lists/components/TierListsSection';
 import { headerRoutes } from '@/shared/components/header/header.config';
 import { ListCardsLoading } from '@/shared/components/LoadingSkeletons';
 
@@ -19,10 +18,12 @@ interface ListSummaryProps {
   readonly list: UserListSummary;
   readonly onDelete: (list: UserListSummary) => void;
   readonly onSelect: (list: UserListSummary) => void;
+  readonly onToggleFavorite: (listId: number, desired: boolean) => Promise<void>;
 }
 
-function ListSummary({ list, onDelete, onSelect }: ListSummaryProps) {
+function ListSummary({ list, onDelete, onSelect, onToggleFavorite }: ListSummaryProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [isUpdatingFavorite, setIsUpdatingFavorite] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const settingsMenuId = `list-settings-${String(list.id)}`;
@@ -31,6 +32,16 @@ function ListSummary({ list, onDelete, onSelect }: ListSummaryProps) {
     .slice(0, 3);
   const coverColumnClass =
     covers.length === 1 ? 'grid-cols-1' : covers.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
+  const toggleFavorite = async () => {
+    if (isUpdatingFavorite) return;
+
+    setIsUpdatingFavorite(true);
+    try {
+      await onToggleFavorite(list.id, list.isFavorite !== true);
+    } finally {
+      setIsUpdatingFavorite(false);
+    }
+  };
 
   useEffect(() => {
     if (!settingsOpen) return;
@@ -56,11 +67,11 @@ function ListSummary({ list, onDelete, onSelect }: ListSummaryProps) {
   }, [settingsOpen]);
 
   return (
-    <article className="group relative cut-corner-card bg-brand p-[10px] transition-colors duration-200 ease-out hover:bg-red-600">
+    <article className="group relative overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-150 hover:border-brand-bright/70">
       <button
         aria-haspopup="dialog"
         aria-label={`Abrir detalhes da lista ${list.name}`}
-        className="cut-corner-card-content flex h-full w-full flex-col overflow-hidden bg-surface text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand-bright"
+        className="flex h-full w-full flex-col overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand-bright"
         onClick={() => {
           onSelect(list);
         }}
@@ -73,7 +84,7 @@ function ListSummary({ list, onDelete, onSelect }: ListSummaryProps) {
             {covers.map((cover, index) => (
               <img
                 alt={`Capa de ${list.name} ${String(index + 1)}`}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover brightness-[0.85]"
                 key={`${String(list.id)}:${String(index)}:${cover}`}
                 src={cover}
               />
@@ -82,85 +93,119 @@ function ListSummary({ list, onDelete, onSelect }: ListSummaryProps) {
         ) : (
           <div aria-hidden="true" className="aspect-[2/1] w-full shrink-0 bg-bg-secondary" />
         )}
-        <div className="w-full flex-1 bg-brand px-4 py-2 text-brand-ink transition-colors duration-200 ease-out group-hover:bg-red-600">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="flex min-h-8 min-w-0 flex-1 items-center gap-2 font-heading text-sm leading-5 font-semibold text-brand-ink transition-colors duration-200 ease-out group-hover:text-text-primary">
-              {list.systemKey === null ? null : (
-                <Pin
-                  aria-hidden="true"
-                  className="shrink-0 text-brand-ink transition-colors duration-200 ease-out group-hover:text-text-primary"
-                  size={18}
-                  strokeWidth={1.5}
-                />
-              )}
-              <span className="line-clamp-2 break-words" title={list.name}>
-                {list.name}
-              </span>
-            </h2>
-            <span className="shrink-0 text-[11px] leading-5 font-medium tabular-nums text-brand-ink transition-colors duration-200 ease-out group-hover:text-text-primary">
-              {String(list.gameCount)} {list.gameCount === 1 ? 'jogo' : 'jogos'}
+        <div className="flex w-full flex-1 items-center justify-between gap-3 border-t border-border px-3 py-2.5">
+          <h2 className="flex min-h-8 min-w-0 flex-1 items-center gap-2 font-heading text-sm leading-5 font-semibold text-content-primary">
+            {list.systemKey === null ? null : (
+              <Pin
+                aria-hidden="true"
+                className="shrink-0 text-brand-bright"
+                size={16}
+                strokeWidth={1.5}
+              />
+            )}
+            <span className="line-clamp-2 break-words" title={list.name}>
+              {list.name}
             </span>
-          </div>
+          </h2>
+          <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-text-muted">
+            {String(list.gameCount)} {list.gameCount === 1 ? 'jogo' : 'jogos'}
+          </span>
         </div>
       </button>
-      {list.systemKey === null ? (
-        <div className="absolute top-3 right-3 z-10" ref={settingsRef}>
-          <button
-            aria-controls={settingsMenuId}
-            aria-expanded={settingsOpen}
-            aria-label={`Configurações da lista ${list.name}`}
-            className="flex size-11 items-center justify-center rounded-lg text-white transition-colors duration-150 hover:text-brand-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
-            onClick={() => {
-              setSettingsOpen((open) => !open);
-            }}
-            ref={settingsButtonRef}
-            type="button"
-          >
-            <Settings
-              aria-hidden="true"
-              className="drop-shadow-[0_1px_2px_rgba(43,43,48,0.9)]"
-              size={24}
-              strokeWidth={2}
-            />
-          </button>
-          {settingsOpen ? (
-            <div
-              className="absolute top-12 right-0 min-w-40 overflow-hidden rounded-xl border border-border bg-surface p-2 shadow-lg shadow-black/50"
-              id={settingsMenuId}
-              aria-label={`Opções da lista ${list.name}`}
-              role="group"
+      <div className="absolute top-2 right-2 z-10 flex items-start">
+        <button
+          aria-label={
+            list.isFavorite === true
+              ? `Remover ${list.name} dos favoritos`
+              : `Adicionar ${list.name} aos favoritos`
+          }
+          aria-pressed={list.isFavorite === true}
+          className={`flex h-11 w-9 items-center justify-center rounded-lg transition-transform duration-150 hover:scale-110 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${list.isFavorite === true ? 'text-brand-bright' : 'text-white'}`}
+          disabled={isUpdatingFavorite}
+          onClick={() => void toggleFavorite()}
+          type="button"
+        >
+          <Heart
+            aria-hidden="true"
+            className="list-card-action-icon"
+            fill={list.isFavorite === true ? 'currentColor' : 'none'}
+            size={20}
+            strokeWidth={2.4}
+          />
+        </button>
+        {list.systemKey === null ? (
+          <div className="relative" ref={settingsRef}>
+            <button
+              aria-controls={settingsMenuId}
+              aria-expanded={settingsOpen}
+              aria-label={`Configurações da lista ${list.name}`}
+              className="flex h-11 w-9 items-center justify-center rounded-lg text-white transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+              onClick={() => {
+                setSettingsOpen((open) => !open);
+              }}
+              ref={settingsButtonRef}
+              type="button"
             >
-              <button
-                className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-content-primary transition-colors duration-150 hover:bg-brand-bright/30 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-bright"
-                onClick={() => {
-                  setSettingsOpen(false);
-                  onSelect(list);
-                }}
-                type="button"
+              <Settings
+                aria-hidden="true"
+                className="list-card-action-icon"
+                size={20}
+                strokeWidth={2.4}
+              />
+            </button>
+            {settingsOpen ? (
+              <div
+                className="absolute top-12 right-0 min-w-40 overflow-hidden rounded-xl border border-border bg-surface p-2 shadow-lg shadow-black/50"
+                id={settingsMenuId}
+                aria-label={`Opções da lista ${list.name}`}
+                role="group"
               >
-                Editar
-              </button>
-              <button
-                className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-red-700 transition-colors duration-150 hover:bg-red-800/15 focus-visible:outline-2 focus-visible:outline-red-300"
-                onClick={() => {
-                  setSettingsOpen(false);
-                  onDelete(list);
-                }}
-                type="button"
-              >
-                Excluir
-              </button>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+                <button
+                  className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-content-primary transition-colors duration-150 hover:bg-brand-bright/30 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-bright"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    onSelect(list);
+                  }}
+                  type="button"
+                >
+                  Editar
+                </button>
+                <button
+                  className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-red-700 transition-colors duration-150 hover:bg-red-800/15 focus-visible:outline-2 focus-visible:outline-red-300"
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    onDelete(list);
+                  }}
+                  type="button"
+                >
+                  Excluir
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </article>
   );
 }
 
 export function MyListsPage() {
   const lists = useLists();
-  const { addGamesToList, deleteList, listsState, loadLists, scopeVersion, updateList } = lists;
+  const {
+    addGamesToList,
+    deleteList,
+    listsState,
+    loadLists,
+    scopeVersion,
+    setListFavorite,
+    updateList,
+  } = lists;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedListIdValue = searchParams.get('lista');
+  const requestedListId =
+    requestedListIdValue !== null && /^\d+$/.test(requestedListIdValue)
+      ? Number(requestedListIdValue)
+      : null;
   const [selectedList, setSelectedList] = useState<{
     readonly list: UserListSummary;
     readonly mode: ListModalMode;
@@ -172,6 +217,7 @@ export function MyListsPage() {
   } | null>(null);
   const [isDeletingList, setIsDeletingList] = useState(false);
   const [deleteErrorMessage, setDeleteErrorMessage] = useState<string | null>(null);
+  const [favoriteErrorMessage, setFavoriteErrorMessage] = useState<string | null>(null);
   const [listsPage, setListsPage] = useState(0);
   const activeDeleteList = deleteTarget?.scopeVersion === scopeVersion ? deleteTarget.list : null;
   const activeList =
@@ -202,7 +248,15 @@ export function MyListsPage() {
 
   const closeModal = useCallback(() => {
     setSelectedList(null);
-  }, []);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('lista');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setSearchParams]);
   const saveGames = useCallback(
     (games: Parameters<typeof addGamesToList>[0]) => {
       if (activeList === null) return Promise.resolve();
@@ -260,8 +314,45 @@ export function MyListsPage() {
     if (listsState.status === 'idle') void loadLists();
   }, [listsState.status, loadLists]);
 
+  useEffect(() => {
+    if (
+      listsState.status !== 'success' ||
+      requestedListId === null ||
+      !Number.isSafeInteger(requestedListId)
+    ) {
+      return;
+    }
+
+    const requestedList = listsState.lists.find((list) => list.id === requestedListId);
+    if (requestedList === undefined) return;
+
+    setSelectedList((current) =>
+      current?.list.id === requestedList.id && current.scopeVersion === scopeVersion
+        ? current
+        : { list: requestedList, mode: 'details', scopeVersion },
+    );
+  }, [listsState, requestedListId, scopeVersion]);
+
+  const toggleListFavorite = useCallback(
+    async (listId: number, desired: boolean) => {
+      setFavoriteErrorMessage(null);
+      try {
+        await setListFavorite(listId, desired);
+      } catch (error) {
+        if (!isListsOperationCancelled(error)) {
+          setFavoriteErrorMessage(
+            error instanceof Error
+              ? error.message
+              : 'Não foi possível atualizar os favoritos. Tente novamente.',
+          );
+        }
+      }
+    },
+    [setListFavorite],
+  );
+
   return (
-    <main className="site-container min-h-[calc(100dvh-3.5rem)] pb-28 pt-5 sm:pb-12 sm:pt-6 lg:pt-7">
+    <>
       <div className="flex items-start justify-between gap-4">
         <h1 className="flex items-center gap-2 font-heading text-xl font-semibold text-text-primary sm:text-2xl">
           <span
@@ -270,21 +361,17 @@ export function MyListsPage() {
           />
           Minhas listas
         </h1>
-        <Link
-          className="group inline-flex min-h-11 shrink-0 items-center gap-2 cut-corner-button cut-corner-button-outline px-4 py-2.5 text-sm font-semibold text-text-primary transition-colors duration-150 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
-          to={headerRoutes.createList}
-        >
-          <Plus
-            aria-hidden="true"
-            className="text-brand group-hover:text-brand-ink"
-            size={18}
-            strokeWidth={1.5}
-          />
-          <span>Nova lista</span>
-        </Link>
       </div>
 
       <section aria-label="Suas listas" className="mt-8">
+        {favoriteErrorMessage === null ? null : (
+          <p
+            className="mb-4 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-700"
+            role="alert"
+          >
+            {favoriteErrorMessage}
+          </p>
+        )}
         {listsState.status === 'idle' || listsState.status === 'loading' ? (
           <ListCardsLoading />
         ) : listsState.status === 'error' ? (
@@ -305,7 +392,7 @@ export function MyListsPage() {
             {displayedLists.length === 0 ? (
               <p className="mb-5 text-sm text-text-muted">Você ainda não criou nenhuma lista.</p>
             ) : null}
-            <div className="grid gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {visibleLists.map((list) => (
                 <ListSummary
                   key={list.id}
@@ -317,18 +404,14 @@ export function MyListsPage() {
                   onSelect={(selected) => {
                     setSelectedList({ list: selected, mode: 'details', scopeVersion });
                   }}
+                  onToggleFavorite={toggleListFavorite}
                 />
               ))}
               <Link
-                className="group flex min-h-[190px] w-full flex-col items-center justify-center gap-3 border-2 border-dashed border-border bg-transparent text-text-muted transition-colors duration-150 hover:border-brand hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+                className="group flex min-h-[190px] w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface text-text-muted transition-colors duration-150 hover:border-brand-bright hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
                 to={headerRoutes.createList}
               >
-                <span
-                  aria-hidden="true"
-                  className="grid size-16 place-items-center rounded-full bg-surface transition-colors duration-150 group-hover:bg-surface-hover"
-                >
-                  <Plus className="text-brand" size={32} strokeWidth={1.8} />
-                </span>
+                <Plus aria-hidden="true" className="text-brand" size={28} strokeWidth={1.8} />
                 <span className="text-sm font-medium">Nova lista</span>
               </Link>
             </div>
@@ -349,7 +432,10 @@ export function MyListsPage() {
                   <ChevronLeft aria-hidden="true" size={18} strokeWidth={1.5} />
                   Anterior
                 </button>
-                <span aria-live="polite" className="text-xs tabular-nums text-text-muted sm:text-sm">
+                <span
+                  aria-live="polite"
+                  className="text-xs tabular-nums text-text-muted sm:text-sm"
+                >
                   Página {String(currentPage + 1)} de {String(pageCount)}
                 </span>
                 <button
@@ -369,7 +455,6 @@ export function MyListsPage() {
           </div>
         )}
       </section>
-      <TierListsSection />
       {activeList === null || selectedList === null ? null : selectedList.mode === 'add-games' ? (
         <AddGamesToListModal list={activeList} onClose={returnToDetails} onSave={saveGames} />
       ) : (
@@ -397,6 +482,6 @@ export function MyListsPage() {
         />
       )}
       <Outlet />
-    </main>
+    </>
   );
 }

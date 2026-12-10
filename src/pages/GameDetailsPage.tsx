@@ -230,7 +230,7 @@ function GameHero({ game }: { readonly game: GameDetails }) {
     actionDisabled || (authState.status === 'authenticated' && completedStatus !== 'ready');
 
   return (
-    <section className="relative isolate overflow-hidden border border-border-brand bg-surface shadow-[0_20px_64px_#00000080]">
+    <section className="relative isolate overflow-hidden rounded-2xl border border-border-brand bg-surface shadow-[0_20px_64px_#00000080]">
       {heroImage ? (
         <img
           alt=""
@@ -248,11 +248,11 @@ function GameHero({ game }: { readonly game: GameDetails }) {
           {game.coverUrl ? (
             <img
               alt={`Capa de ${game.name}`}
-              className="aspect-[3/4] w-full border border-border object-cover shadow-[0_16px_40px_#00000080]"
+              className="aspect-[3/4] w-full rounded-xl border border-border object-cover shadow-[0_16px_40px_#00000080]"
               src={game.coverUrl}
             />
           ) : (
-            <div className="flex aspect-[3/4] w-full items-center justify-center border border-border bg-bg-secondary text-text-muted">
+            <div className="flex aspect-[3/4] w-full items-center justify-center rounded-xl border border-border bg-bg-secondary text-text-muted">
               <Gamepad2 aria-hidden="true" size={40} />
             </div>
           )}
@@ -425,7 +425,7 @@ function GameGallery({ game }: { readonly game: GameDetails }) {
         {visibleImages.map((image, index) => (
           <button
             aria-label={`Ampliar imagem ${String(index + 1)} de ${game.name}`}
-            className="group relative block aspect-video w-full overflow-hidden border border-border bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+            className="group relative block aspect-video w-full overflow-hidden rounded-xl border border-border bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
             key={image}
             onClick={() => setSelectedImage(index)}
             type="button"

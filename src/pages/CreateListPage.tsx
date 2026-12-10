@@ -31,13 +31,15 @@ const creationErrorMessage = 'Não foi possível criar a lista. Tente novamente.
 const focusableSelector =
   'button:not([disabled]):not([tabindex="-1"]), a[href]:not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function CreateListPage() {
+export function CreateListPage({
+  initialListType = 'standard',
+}: Readonly<{ initialListType?: 'standard' | 'tier' }>) {
   const lists = useLists();
   const { state: authState } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [listType, setListType] = useState<'standard' | 'tier'>('standard');
+  const [listType, setListType] = useState<'standard' | 'tier'>(initialListType);
   const [message, setMessage] = useState<FormMessage | null>(null);
   const [pending, setPending] = useState(false);
   const titleId = useId();
@@ -46,14 +48,15 @@ export function CreateListPage() {
   const nameInput = useRef<HTMLInputElement>(null);
   const descriptionInput = useRef<HTMLTextAreaElement>(null);
   const pendingRef = useRef(pending);
+  const returnTo = initialListType === 'tier' ? headerRoutes.tierLists : headerRoutes.lists;
 
   useLayoutEffect(() => {
     pendingRef.current = pending;
   }, [pending]);
 
   const closeModal = useCallback(() => {
-    void navigate(headerRoutes.lists, { replace: true });
-  }, [navigate]);
+    void navigate(returnTo, { replace: true });
+  }, [navigate, returnTo]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;

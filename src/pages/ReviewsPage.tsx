@@ -910,7 +910,7 @@ export function ReviewsPage() {
             {visibleReviews.map((review) => (
               <article
                 key={review.igdb_id}
-                className="relative flex h-[280px] min-w-0 flex-col border border-border bg-surface p-5 transition-colors hover:border-border"
+                className="relative flex h-[280px] min-w-0 flex-col rounded-xl border border-border bg-surface p-5 transition-colors hover:border-border"
               >
                 <button
                   type="button"
@@ -927,12 +927,12 @@ export function ReviewsPage() {
                     <img
                       src={review.cover_url}
                       alt=""
-                      className="aspect-[2/3] w-16 shrink-0 object-cover sm:w-20"
+                      className="aspect-[2/3] w-16 shrink-0 rounded-lg object-cover sm:w-20"
                     />
                   ) : (
                     <div
                       aria-hidden="true"
-                      className="aspect-[2/3] w-16 shrink-0 bg-brand-bright/10 sm:w-20"
+                      className="aspect-[2/3] w-16 shrink-0 rounded-lg bg-brand-bright/10 sm:w-20"
                     />
                   )}
                   <div className="min-w-0 flex-1">

@@ -40,7 +40,7 @@ function ListOptionCard({ disabled, list, onToggle, selected }: ListOptionCardPr
     <button
       aria-label={list.name}
       aria-pressed={selected}
-      className={`relative flex h-[126px] min-w-0 flex-col gap-2 overflow-hidden border bg-bg-secondary p-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:h-[116px] ${
+      className={`relative flex h-[126px] min-w-0 flex-col gap-2 overflow-hidden rounded-xl border bg-bg-secondary p-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:h-[116px] ${
         selected
           ? 'border-2 border-brand bg-list-selected'
           : 'border-border-brand enabled:hover:border-brand/60'

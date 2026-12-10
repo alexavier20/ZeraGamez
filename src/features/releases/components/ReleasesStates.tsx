@@ -47,7 +47,7 @@ export function ReleasesLoading(): React.ReactElement {
             data-testid="release-card-skeleton"
             key={index}
           >
-            <div className="aspect-[16/9] w-full bg-surface" />
+            <div className="aspect-[16/9] w-full rounded-xl bg-surface" />
             <div className="flex flex-col gap-3 pt-3">
               <div className="h-10 w-3/4 rounded bg-surface" />
               <div className="flex gap-2">

@@ -14,12 +14,14 @@ import { CreateListPage } from '@/pages/CreateListPage';
 import { GameDetailsPage } from '@/pages/GameDetailsPage';
 import { HomePage } from '@/pages/HomePage';
 import { HypeRankingPage } from '@/pages/HypeRankingPage';
+import { ListsLayout } from '@/pages/ListsLayout';
 import { LoginPage } from '@/pages/LoginPage';
 import { MyListsPage } from '@/pages/MyListsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { ReleasesPage } from '@/pages/ReleasesPage';
 import { ReviewsPage } from '@/pages/ReviewsPage';
 import { TierListPage } from '@/pages/TierListPage';
+import { TierListsPage } from '@/pages/TierListsPage';
 import { headerRoutes } from '@/shared/components/header/header.config';
 import { isGoogleAuthProviderEnabled } from '@/shared/supabase/auth-settings';
 import { getSupabaseClient } from '@/shared/supabase/client';
@@ -73,10 +75,17 @@ export function AppRouter({ authService, listsRepository }: AppRouterProps) {
               <Route path="/entrar" element={<LoginPage />} />
               <Route element={<ProtectedRoute />}>
                 <Route path={headerRoutes.reviews} element={<ReviewsPage />} />
-                <Route path={headerRoutes.lists} element={<MyListsPage />}>
-                  <Route path="nova" element={<CreateListPage />} />
+                <Route path={headerRoutes.lists} element={<ListsLayout />}>
+                  <Route element={<MyListsPage />}>
+                    <Route index />
+                    <Route path="nova" element={<CreateListPage />} />
+                  </Route>
+                  <Route path="tier" element={<TierListsPage />}>
+                    <Route index />
+                    <Route path="nova" element={<CreateListPage initialListType="tier" />} />
+                  </Route>
+                  <Route path="tier/:tierListId" element={<TierListPage />} />
                 </Route>
-                <Route path="/minhas-listas/tier/:tierListId" element={<TierListPage />} />
                 <Route path={headerRoutes.profile} element={<ProfilePage />} />
               </Route>
             </Route>

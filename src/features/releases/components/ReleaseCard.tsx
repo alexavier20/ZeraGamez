@@ -274,20 +274,20 @@ function ReleaseCardDesktop({
       <div className="relative">
         <Link
           aria-label={`Ver detalhes de ${item.name}`}
-          className="block aspect-[16/9] w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+          className="block aspect-[16/9] w-full overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
           to={`/jogos/${String(item.id)}`}
         >
           {item.coverUrl ? (
             <img
               alt={`Capa de ${item.name}`}
-              className="size-full object-cover transition-opacity duration-150 hover:opacity-90"
+              className="size-full rounded-xl object-cover transition-opacity duration-150 hover:opacity-90"
               loading="lazy"
               src={item.coverUrl}
             />
           ) : (
             <div
               aria-label={`Capa indisponível de ${item.name}`}
-              className="flex size-full items-center justify-center bg-bg-secondary text-text-muted"
+              className="flex size-full items-center justify-center rounded-xl bg-bg-secondary text-text-muted"
               role="img"
             >
               <Gamepad2 aria-hidden="true" size={32} />
@@ -350,20 +350,20 @@ function ReleaseCardMobile({
       <div className="relative">
         <Link
           aria-label={`Ver detalhes de ${item.name}`}
-          className="block aspect-[16/9] w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+          className="block aspect-[16/9] w-full overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
           to={`/jogos/${String(item.id)}`}
         >
           {item.coverUrl ? (
             <img
               alt={`Capa de ${item.name}`}
-              className="size-full object-cover transition-opacity duration-150 hover:opacity-90"
+              className="size-full rounded-xl object-cover transition-opacity duration-150 hover:opacity-90"
               loading="lazy"
               src={item.coverUrl}
             />
           ) : (
             <div
               aria-label={`Capa indisponível de ${item.name}`}
-              className="flex size-full items-center justify-center bg-bg-secondary text-text-muted"
+              className="flex size-full items-center justify-center rounded-xl bg-bg-secondary text-text-muted"
               role="img"
             >
               <Gamepad2 aria-hidden="true" size={24} />

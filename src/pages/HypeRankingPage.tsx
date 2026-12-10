@@ -37,7 +37,7 @@ function RankingList({
           <li key={game.id}>
             <Link
               aria-label={`${String(rank)}º lugar: ${game.name}. Lançamento: ${releaseDate}`}
-              className="group flex min-h-[60px] min-w-0 items-center gap-2 border border-border bg-brand-bright p-2 text-brand-ink transition-[filter] duration-300 ease-out hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright sm:gap-3"
+              className="group flex min-h-[60px] min-w-0 items-center gap-2 rounded-xl border border-border bg-brand-bright p-2 text-brand-ink transition-[filter] duration-300 ease-out hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright sm:gap-3"
               to={`/jogos/${String(game.id)}`}
             >
               <span
@@ -49,14 +49,14 @@ function RankingList({
               {game.coverUrl ? (
                 <img
                   alt=""
-                  className="size-10 shrink-0 bg-bg-secondary object-cover sm:size-12"
+                  className="size-10 shrink-0 rounded-md bg-bg-secondary object-cover sm:size-12"
                   loading="lazy"
                   src={game.coverUrl}
                 />
               ) : (
                 <span
                   aria-hidden="true"
-                  className="grid size-10 shrink-0 place-items-center bg-bg-secondary text-brand-ink sm:size-12"
+                  className="grid size-10 shrink-0 place-items-center rounded-md bg-bg-secondary text-brand-ink sm:size-12"
                 >
                   <Gamepad2 aria-hidden="true" size={18} strokeWidth={1.5} />
                 </span>
@@ -124,7 +124,7 @@ export function HypeRankingPage() {
                   {column.map((item) => (
                     <li
                       aria-hidden="true"
-                      className="flex min-h-[60px] items-center gap-2 border border-border p-2 sm:gap-3"
+                      className="flex min-h-[60px] items-center gap-2 rounded-xl border border-border p-2 sm:gap-3"
                       key={item}
                     >
                       <Skeleton className="h-8 w-8 shrink-0 sm:w-10" />

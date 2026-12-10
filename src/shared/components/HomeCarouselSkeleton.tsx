@@ -16,9 +16,7 @@ export function HomeCarouselSkeleton({ variant }: HomeCarouselSkeletonProps) {
           className="w-40 shrink-0 animate-pulse motion-reduce:animate-none sm:w-44"
           key={index}
         >
-          <div
-            className="aspect-[2/3] bg-surface"
-          />
+          <div className="aspect-[2/3] rounded-xl bg-surface" />
           {reviews ? (
             <>
               <div className="mt-3 flex h-5 items-center">

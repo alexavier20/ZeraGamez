@@ -45,6 +45,7 @@ export interface ListsContextValue {
   readonly moveGameInList: (listId: number, igdbId: number, position: number) => Promise<void>;
   readonly removeGameFromList: (listId: number, igdbId: number) => Promise<boolean>;
   readonly setCompleted: (game: CompletedGameSnapshot, desired: boolean) => Promise<boolean>;
+  readonly setListFavorite: (listId: number, desired: boolean) => Promise<void>;
   readonly setListCoverGameIds: (listId: number, igdbIds: readonly number[]) => Promise<void>;
   readonly setWantToPlay: (game: CompletedGameSnapshot, desired: boolean) => Promise<boolean>;
   readonly updateList: (listId: number, input: CreateListInput) => Promise<void>;
@@ -140,6 +141,7 @@ const defaultListsContext: ListsContextValue = {
   moveGameInList: unavailableAction,
   removeGameFromList: unavailableAction,
   setCompleted: unavailableAction,
+  setListFavorite: unavailableAction,
   setListCoverGameIds: unavailableAction,
   setWantToPlay: unavailableAction,
   updateList: unavailableAction,
@@ -667,6 +669,25 @@ export function ListsProvider({ children, repository }: ListsProviderProps) {
     [assertCurrentScope, isCurrentScope, loadListsForScope, requireScope],
   );
 
+  const setListFavorite = useCallback<ListsContextValue['setListFavorite']>(
+    async (listId, desired) => {
+      const scope = requireScope();
+      const repositoryForScope = scope.repository;
+      if (repositoryForScope?.setListFavorite === undefined) throw configurationError();
+
+      try {
+        await repositoryForScope.setListFavorite(listId, desired);
+      } catch (error) {
+        if (!isCurrentScope(scope)) throw new ListsOperationCancelledError();
+        throw error;
+      }
+      assertCurrentScope(scope);
+      await loadListsForScope(scope, true);
+      assertCurrentScope(scope);
+    },
+    [assertCurrentScope, isCurrentScope, loadListsForScope, requireScope],
+  );
+
   const value = useMemo<ListsContextValue>(
     () => ({
       addGameToLists,
@@ -683,6 +704,7 @@ export function ListsProvider({ children, repository }: ListsProviderProps) {
       removeGameFromList,
       scopeVersion: scopedState.scopeVersion,
       setCompleted,
+      setListFavorite,
       setListCoverGameIds,
       setWantToPlay,
       updateList,
@@ -706,6 +728,7 @@ export function ListsProvider({ children, repository }: ListsProviderProps) {
       scopedState.wantToPlayIds,
       scopedState.wantToPlayMemberships,
       setCompleted,
+      setListFavorite,
       setListCoverGameIds,
       setWantToPlay,
       updateList,

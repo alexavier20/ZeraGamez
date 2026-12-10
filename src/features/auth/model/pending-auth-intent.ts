@@ -7,6 +7,7 @@ const returnToSchema = z.enum([
   '/lancamentos',
   '/minhas-listas',
   '/minhas-listas/nova',
+  '/minhas-listas/tier',
   '/perfil',
 ]);
 const gameDetailsPathSchema = z.string().regex(/^\/jogos\/[1-9]\d*$/);

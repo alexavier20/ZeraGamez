@@ -44,7 +44,7 @@ function SteamRankingCard({ metric }: Readonly<{ metric: SteamRankingMetric }>) 
   return (
     <section
       aria-labelledby={`steam-${metric}`}
-      className="overflow-hidden border border-border bg-bg-secondary"
+      className="overflow-hidden rounded-xl border border-border bg-bg-secondary"
     >
       <div className="border-b border-border px-4 py-5">
         <h3

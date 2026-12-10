@@ -21,6 +21,7 @@ export interface UserListSummary {
   readonly description: string | null;
   readonly gameCount: number;
   readonly id: number;
+  readonly isFavorite?: boolean;
   readonly name: string;
   readonly systemKey: 'completed' | 'want_to_play' | null;
 }

@@ -120,7 +120,7 @@ function ProfileSettings({ auth, user }: ProfileSettingsProps) {
   };
 
   return (
-    <main className="site-container min-h-[calc(100dvh-3.5rem)] max-w-xl pb-28 pt-5 sm:pb-12 sm:pt-6 lg:pt-7">
+    <main className="site-container min-h-[calc(100dvh-3.5rem)] pb-28 pt-5 sm:pb-12 sm:pt-6 lg:pt-7">
       <button
         className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-text-muted transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary"
         onClick={handleBack}
@@ -131,7 +131,7 @@ function ProfileSettings({ auth, user }: ProfileSettingsProps) {
       </button>
       <section
         aria-labelledby="profile-title"
-        className="border border-border bg-surface p-5 sm:p-6"
+        className="rounded-xl border border-border bg-surface p-5 sm:p-6"
       >
         <h1
           id="profile-title"

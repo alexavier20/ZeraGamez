@@ -20,10 +20,12 @@ import { useReleases, type ReleasesState } from '@/features/releases/hooks/use-r
 import { calendarMonthStart, todayInSaoPaulo } from '@/features/releases/model/release-calendar';
 import {
   defaultReleaseFilterSelection,
+  selectedReleaseGenres,
+  selectedReleasePlatforms,
   toReleaseFilterIds,
   type ReleaseFilterSelection,
-  type ReleaseGenreFilterKey,
-  type ReleasePlatformFilterKey,
+  type ReleaseGenreSelectionKey,
+  type ReleasePlatformSelectionKey,
 } from '@/features/releases/model/release-filter-options';
 import { formatReleaseDate } from '@/features/releases/model/release-presentation';
 import { PageHeading } from '@/shared/components/page-heading/PageHeading';
@@ -146,12 +148,28 @@ export function ReleasesPage() {
     setPendingAction(null);
   }, [pendingAction]);
 
-  const handlePlatformChange = (platform: ReleasePlatformFilterKey) => {
-    setFilters((current) => ({ ...current, platform }));
+  const handlePlatformChange = (platform: ReleasePlatformSelectionKey) => {
+    setFilters((current) => {
+      const selected = selectedReleasePlatforms(current);
+      return {
+        platforms: selected.includes(platform)
+          ? selected.filter((value) => value !== platform)
+          : [...selected, platform],
+        genres: selectedReleaseGenres(current),
+      };
+    });
   };
 
-  const handleGenreChange = (genre: ReleaseGenreFilterKey) => {
-    setFilters((current) => ({ ...current, genre }));
+  const handleGenreChange = (genre: ReleaseGenreSelectionKey) => {
+    setFilters((current) => {
+      const selected = selectedReleaseGenres(current);
+      return {
+        platforms: selectedReleasePlatforms(current),
+        genres: selected.includes(genre)
+          ? selected.filter((value) => value !== genre)
+          : [...selected, genre],
+      };
+    });
   };
 
   const handleClearFilters = () => {
@@ -183,70 +201,76 @@ export function ReleasesPage() {
       aria-label="Lançamentos"
       className="site-container min-h-[calc(100dvh-3.5rem)] pb-28 pt-5 sm:pb-12 sm:pt-6 lg:pt-7"
     >
-      <div className="lg:flex lg:items-end lg:justify-between">
-        <PageHeading
-          title="Próximos lançamentos"
-          subtitle={releaseSubtitle(selectedDate, state)}
-          titleAccent
-          titleClassName="font-heading text-xl font-semibold text-text-primary sm:text-2xl"
-        />
-        <ReleaseCalendarControl
-          controlsId={resultsId}
-          currentDate={currentDate}
-          knownReleaseDates={knownReleaseDates}
-          month={visibleMonth}
-          onClearDate={handleClearDate}
-          onMonthChange={setVisibleMonth}
-          onOpenChange={handleCalendarOpenChange}
-          onSelectDate={handleSelectDate}
-          open={calendarOpen}
-          selectedDate={selectedDate}
-        />
+      <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
+        <div className="lg:col-start-2 lg:row-start-1 lg:flex lg:items-end lg:justify-between">
+          <PageHeading
+            title="Próximos lançamentos"
+            subtitle={releaseSubtitle(selectedDate, state)}
+            titleAccent
+            titleClassName="font-heading text-xl font-semibold text-text-primary sm:text-2xl"
+          />
+          <ReleaseCalendarControl
+            controlsId={resultsId}
+            currentDate={currentDate}
+            knownReleaseDates={knownReleaseDates}
+            month={visibleMonth}
+            onClearDate={handleClearDate}
+            onMonthChange={setVisibleMonth}
+            onOpenChange={handleCalendarOpenChange}
+            onSelectDate={handleSelectDate}
+            open={calendarOpen}
+            selectedDate={selectedDate}
+          />
+        </div>
+        <aside className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:border-r lg:border-border lg:pr-6">
+          <ReleaseFilters
+            additionalFilterActive={selectedDate !== null}
+            onClear={handleClearFilters}
+            onGenreChange={handleGenreChange}
+            onPlatformChange={handlePlatformChange}
+            value={filters}
+          />
+        </aside>
+        <div className="min-w-0 lg:col-start-2 lg:row-start-2">
+          {actionAnnouncement === null ? null : (
+            <p aria-live="polite" className="mb-4 text-sm text-text-muted" role="status">
+              {actionAnnouncement}
+            </p>
+          )}
+          <section aria-label="Resultados de lançamentos" id={resultsId}>
+            {state.status === 'loading' ? (
+              <ReleasesLoading />
+            ) : state.status === 'error' ? (
+              <ReleasesError onRetry={retry} />
+            ) : state.status === 'empty' ? (
+              selectedDate === null ? (
+                <ReleasesEmpty />
+              ) : (
+                <ReleaseDateEmpty date={selectedDate} onClearDate={handleClearDate} />
+              )
+            ) : (
+              <>
+                <ReleaseList
+                  exactDate={selectedDate !== null}
+                  onPendingActionConsumed={handlePendingActionConsumed}
+                  pendingAction={pendingAction}
+                  response={state.response}
+                />
+                {selectedDate === null ||
+                pagination.status === 'loading' ||
+                pagination.status === 'error' ? (
+                  <ReleaseLoadMore
+                    enabled={!calendarOpen}
+                    onLoadMore={loadMore}
+                    onRetry={retryMore}
+                    pagination={pagination}
+                  />
+                ) : null}
+              </>
+            )}
+          </section>
+        </div>
       </div>
-      <ReleaseFilters
-        additionalFilterActive={selectedDate !== null}
-        onClear={handleClearFilters}
-        onGenreChange={handleGenreChange}
-        onPlatformChange={handlePlatformChange}
-        value={filters}
-      />
-      {actionAnnouncement === null ? null : (
-        <p aria-live="polite" className="mt-4 text-sm text-text-muted" role="status">
-          {actionAnnouncement}
-        </p>
-      )}
-      <section aria-label={'Resultados de lan\u00e7amentos'} id={resultsId}>
-        {state.status === 'loading' ? (
-          <ReleasesLoading />
-        ) : state.status === 'error' ? (
-          <ReleasesError onRetry={retry} />
-        ) : state.status === 'empty' ? (
-          selectedDate === null ? (
-            <ReleasesEmpty />
-          ) : (
-            <ReleaseDateEmpty date={selectedDate} onClearDate={handleClearDate} />
-          )
-        ) : (
-          <>
-            <ReleaseList
-              exactDate={selectedDate !== null}
-              onPendingActionConsumed={handlePendingActionConsumed}
-              pendingAction={pendingAction}
-              response={state.response}
-            />
-            {selectedDate === null ||
-            pagination.status === 'loading' ||
-            pagination.status === 'error' ? (
-              <ReleaseLoadMore
-                enabled={!calendarOpen}
-                onLoadMore={loadMore}
-                onRetry={retryMore}
-                pagination={pagination}
-              />
-            ) : null}
-          </>
-        )}
-      </section>
     </main>
   );
 }

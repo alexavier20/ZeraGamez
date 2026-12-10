@@ -1,68 +1,77 @@
-import { ChevronDown, X } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 
 import {
   releaseGenreOptions,
   releasePlatformOptions,
+  selectedReleaseGenres,
+  selectedReleasePlatforms,
   type ReleaseFilterSelection,
-  type ReleaseGenreFilterKey,
-  type ReleasePlatformFilterKey,
+  type ReleaseGenreSelectionKey,
+  type ReleasePlatformSelectionKey,
 } from '@/features/releases/model/release-filter-options';
 
-const desktopChipClassName =
-  'flex h-10 items-center gap-2 rounded-lg border px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright';
-const compactChipClassName =
-  'relative flex min-h-11 min-w-0 items-center rounded-lg border px-3 text-xs font-medium focus-within:ring-2 focus-within:ring-brand-bright';
-
-interface FilterSelectProps<TKey extends string> {
-  readonly ariaLabel: string;
-  readonly className: string;
-  readonly onChange: (value: TKey) => void;
-  readonly options: readonly { readonly key: TKey; readonly label: string }[];
-  readonly value: TKey;
+interface FilterOption<TKey extends string> {
+  readonly key: TKey;
+  readonly label: string;
 }
 
-function FilterSelect<TKey extends string>({
-  ariaLabel,
-  className,
-  onChange,
+interface FilterCheckboxGroupProps<TKey extends string> {
+  readonly label: string;
+  readonly onToggle: (value: TKey) => void;
+  readonly options: readonly FilterOption<TKey>[];
+  readonly selected: readonly TKey[];
+}
+
+const platformOptions = releasePlatformOptions.slice(
+  1,
+) as readonly FilterOption<ReleasePlatformSelectionKey>[];
+const genreOptions = releaseGenreOptions.slice(
+  1,
+) as readonly FilterOption<ReleaseGenreSelectionKey>[];
+
+function FilterCheckboxGroup<TKey extends string>({
+  label,
+  onToggle,
   options,
-  value,
-}: FilterSelectProps<TKey>) {
+  selected,
+}: FilterCheckboxGroupProps<TKey>) {
   return (
-    <span className={className}>
-      <select
-        aria-label={ariaLabel}
-        className="min-w-0 w-full max-w-full self-stretch appearance-none truncate bg-transparent pr-5 font-body [color-scheme:dark] outline-none"
-        onChange={(event) => {
-          onChange(event.target.value as TKey);
-        }}
-        value={value}
-      >
-        {options.map((option) => (
-          <option
-            className="bg-surface font-body text-content-primary"
-            key={option.key}
-            value={option.key}
-          >
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        aria-hidden="true"
-        className="pointer-events-none absolute right-2"
-        size={16}
-        strokeWidth={1.5}
-      />
-    </span>
+    <fieldset className="min-w-0">
+      <legend className="mb-3 font-heading text-sm font-semibold text-content-primary">
+        {label}
+      </legend>
+      <div className="space-y-1">
+        {options.map((option) => {
+          const checked = selected.includes(option.key);
+          return (
+            <label
+              className={`flex min-h-11 cursor-pointer items-center gap-3 px-2 text-sm transition-colors ${
+                checked
+                  ? 'bg-brand-bright/10 text-content-primary'
+                  : 'text-text-muted hover:bg-surface hover:text-text-primary'
+              }`}
+              key={option.key}
+            >
+              <input
+                checked={checked}
+                className="size-4 shrink-0 accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+                onChange={() => onToggle(option.key)}
+                type="checkbox"
+              />
+              <span>{option.label}</span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
 export interface ReleaseFiltersProps {
   readonly additionalFilterActive?: boolean;
   readonly value: ReleaseFilterSelection;
-  readonly onPlatformChange: (value: ReleasePlatformFilterKey) => void;
-  readonly onGenreChange: (value: ReleaseGenreFilterKey) => void;
+  readonly onPlatformChange: (value: ReleasePlatformSelectionKey) => void;
+  readonly onGenreChange: (value: ReleaseGenreSelectionKey) => void;
   readonly onClear: () => void;
 }
 
@@ -73,95 +82,73 @@ export function ReleaseFilters({
   onGenreChange,
   onClear,
 }: ReleaseFiltersProps) {
-  const hasActiveFilters =
-    additionalFilterActive || value.platform !== 'all' || value.genre !== 'all';
-  const clearClassName =
-    'shrink-0 font-medium text-text-muted transition-colors enabled:hover:text-content-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright disabled:opacity-40';
+  const platforms = selectedReleasePlatforms(value);
+  const genres = selectedReleaseGenres(value);
+  const activeFilterCount = platforms.length + genres.length + (additionalFilterActive ? 1 : 0);
+  const hasActiveFilters = activeFilterCount > 0;
+
+  const groups = (
+    <>
+      <FilterCheckboxGroup
+        label="Plataformas"
+        onToggle={onPlatformChange}
+        options={platformOptions}
+        selected={platforms}
+      />
+      <FilterCheckboxGroup
+        label="Gêneros"
+        onToggle={onGenreChange}
+        options={genreOptions}
+        selected={genres}
+      />
+    </>
+  );
+
+  const clearButton = (
+    <button
+      aria-label="Limpar filtros"
+      className="mt-5 flex min-h-11 w-full items-center gap-2 border-t border-border pt-4 text-left text-sm font-medium text-text-muted transition-colors enabled:hover:text-content-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+      disabled={!hasActiveFilters}
+      onClick={onClear}
+      type="button"
+    >
+      <X aria-hidden="true" size={16} strokeWidth={1.7} />
+      Limpar filtros
+      {hasActiveFilters ? (
+        <span className="ml-auto text-xs">{String(activeFilterCount)}</span>
+      ) : null}
+    </button>
+  );
 
   return (
-    <section aria-label="Filtros de lançamentos" className="mt-6">
-      <div className="flex items-center gap-2 sm:hidden" data-testid="release-filters-mobile">
-        <FilterSelect
-          ariaLabel="Plataforma"
-          className={`${compactChipClassName} flex-1 ${value.platform === 'all' ? 'border-border bg-surface text-text-muted' : 'border-brand bg-filter-active text-filter-active-text'}`}
-          onChange={onPlatformChange}
-          options={releasePlatformOptions}
-          value={value.platform}
-        />
-        <FilterSelect
-          ariaLabel="Gênero"
-          className={`${compactChipClassName} flex-1 ${value.genre === 'all' ? 'border-border bg-surface text-text-muted' : 'border-brand bg-filter-active text-filter-active-text'}`}
-          onChange={onGenreChange}
-          options={releaseGenreOptions}
-          value={value.genre}
-        />
-        <button
-          aria-label="Limpar filtros"
-          className={`${clearClassName} grid size-11 place-items-center rounded-lg`}
-          disabled={!hasActiveFilters}
-          onClick={onClear}
-          type="button"
-        >
-          <X aria-hidden="true" size={18} strokeWidth={1.5} />
-        </button>
+    <section aria-label="Filtros de lançamentos">
+      <div className="lg:hidden" data-testid="release-filters-mobile">
+        <details className="group border-b border-border">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 text-sm font-semibold text-content-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright">
+            <SlidersHorizontal aria-hidden="true" size={17} strokeWidth={1.7} />
+            Filtros
+            {hasActiveFilters ? (
+              <span className="text-xs font-medium text-brand-bright">
+                {String(activeFilterCount)} {activeFilterCount === 1 ? 'ativo' : 'ativos'}
+              </span>
+            ) : null}
+            <ChevronDown
+              aria-hidden="true"
+              className="ml-auto transition-transform group-open:rotate-180"
+              size={17}
+              strokeWidth={1.7}
+            />
+          </summary>
+          <div className="grid gap-5 pb-4 pt-3 sm:grid-cols-2">
+            {groups}
+            <div className="sm:col-span-2">{clearButton}</div>
+          </div>
+        </details>
       </div>
 
-      <div
-        className="hidden items-center gap-2 sm:flex lg:hidden"
-        data-testid="release-filters-tablet"
-      >
-        <FilterSelect
-          ariaLabel="Plataforma"
-          className={`${compactChipClassName} max-w-[190px] ${value.platform === 'all' ? 'border-border bg-surface text-text-muted' : 'border-brand bg-filter-active text-filter-active-text'}`}
-          onChange={onPlatformChange}
-          options={releasePlatformOptions}
-          value={value.platform}
-        />
-        <FilterSelect
-          ariaLabel="Gênero"
-          className={`${compactChipClassName} max-w-[170px] ${value.genre === 'all' ? 'border-border bg-surface text-text-muted' : 'border-brand bg-filter-active text-filter-active-text'}`}
-          onChange={onGenreChange}
-          options={releaseGenreOptions}
-          value={value.genre}
-        />
-        <button
-          aria-label="Limpar filtros"
-          className={`${clearClassName} px-2 text-xs`}
-          disabled={!hasActiveFilters}
-          onClick={onClear}
-          type="button"
-        >
-          Limpar filtros
-        </button>
-      </div>
-
-      <div
-        className="hidden flex-wrap items-center gap-2 lg:flex"
-        data-testid="release-filters-desktop"
-      >
-        <FilterSelect
-          ariaLabel="Plataforma"
-          className={`${desktopChipClassName} relative max-w-[200px] focus-within:ring-2 focus-within:ring-brand-bright ${value.platform === 'all' ? 'border-border bg-bg-secondary font-medium text-text-muted' : 'border-brand bg-filter-active font-semibold text-filter-active-text'}`}
-          onChange={onPlatformChange}
-          options={releasePlatformOptions}
-          value={value.platform}
-        />
-        <FilterSelect
-          ariaLabel="Gênero"
-          className={`${desktopChipClassName} relative focus-within:ring-2 focus-within:ring-brand-bright ${value.genre === 'all' ? 'border-border bg-bg-secondary font-medium text-text-muted' : 'border-brand bg-filter-active font-semibold text-filter-active-text'}`}
-          onChange={onGenreChange}
-          options={releaseGenreOptions}
-          value={value.genre}
-        />
-        <button
-          aria-label="Limpar filtros"
-          className={`${clearClassName} text-xs`}
-          disabled={!hasActiveFilters}
-          onClick={onClear}
-          type="button"
-        >
-          Limpar filtros
-        </button>
+      <div className="hidden lg:block" data-testid="release-filters-sidebar">
+        <div className="space-y-6">{groups}</div>
+        {clearButton}
       </div>
     </section>
   );

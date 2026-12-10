@@ -171,7 +171,7 @@ export function LoginPage() {
     <main className="flex min-h-[calc(100dvh-62px)] items-center justify-center bg-app px-4 pt-8 pb-28 text-text-primary sm:min-h-[calc(100dvh-52px)] sm:pb-12 lg:py-10">
       <section
         aria-labelledby="login-title"
-        className="w-full max-w-md border border-border bg-surface p-6 sm:p-8"
+        className="w-full max-w-md rounded-2xl border border-border bg-surface p-6 sm:p-8"
       >
         <p className="font-heading text-sm font-medium text-text-muted">Zera GameZ</p>
         <h1

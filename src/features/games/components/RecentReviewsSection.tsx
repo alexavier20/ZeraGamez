@@ -83,10 +83,10 @@ export function RecentReviewsSection() {
                       src={game.coverUrl}
                       alt=""
                       loading="lazy"
-                      className="aspect-[2/3] w-full object-cover transition-opacity duration-150 group-hover:opacity-90"
+                      className="aspect-[2/3] w-full rounded-xl object-cover transition-opacity duration-150 group-hover:opacity-90"
                     />
                   ) : (
-                    <div className="aspect-[2/3] bg-surface" />
+                    <div className="aspect-[2/3] rounded-xl bg-surface" />
                   )}
                   <h3
                     title={game.name}

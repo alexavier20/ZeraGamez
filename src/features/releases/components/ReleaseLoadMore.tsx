@@ -51,7 +51,7 @@ export function ReleaseLoadMore({
         <div className="grid grid-cols-1 gap-x-3 gap-y-6 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-8 xl:grid-cols-4">
           {[0, 1, 2, 3].map((index) => (
             <div key={index}>
-              <Skeleton className="aspect-video" />
+              <Skeleton className="aspect-video rounded-xl" />
               <Skeleton className="mt-3 h-10 w-3/4" />
               <div className="mt-3 flex gap-2">
                 <Skeleton className="h-5 w-10" />

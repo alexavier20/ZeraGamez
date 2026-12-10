@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useAuth } from '@/features/auth/context/AuthProvider';
 import { createSupabaseTierListsRepository } from '@/features/tier-lists/api/tier-lists-repository';
 import { ListCardsLoading } from '@/shared/components/LoadingSkeletons';
+import { headerRoutes } from '@/shared/components/header/header.config';
 import { getSupabaseClient } from '@/shared/supabase/client';
 
 import type { TierListSummary } from '@/features/tier-lists/model/tier-lists';
@@ -54,18 +55,7 @@ export function TierListsSection() {
   }, [repository, retryKey, userId]);
 
   return (
-    <section aria-labelledby="tier-lists-heading" className="mt-10">
-      <h2
-        className="mb-4 flex items-center gap-2 font-heading text-xl font-semibold text-text-primary sm:text-2xl"
-        id="tier-lists-heading"
-      >
-        <span
-          aria-hidden="true"
-          className="h-6 w-1.5 shrink-0 -translate-y-0.5 rounded-full bg-brand"
-        />
-        Minhas Tier Lists
-      </h2>
-
+    <section aria-label="Suas Tier Lists">
       {authState.status === 'loading' || (repository !== null && state.status === 'loading') ? (
         <ListCardsLoading tiers />
       ) : state.status !== 'success' || repository === null ? (
@@ -88,20 +78,20 @@ export function TierListsSection() {
           <p className="text-text-muted">Você ainda não criou nenhuma Tier List.</p>
           <Link
       className="mt-5 inline-flex cut-corner-button bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink transition-colors duration-150 hover:bg-brand-hover hover:text-brand-ink"
-            to="/minhas-listas/nova"
+            to={headerRoutes.createTierList}
           >
             Criar Tier List
           </Link>
         </div>
       ) : (
-        <div className="grid gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {state.lists.map((list) => (
             <Link
-              className="group relative cut-corner-card bg-brand p-[10px] transition-colors duration-200 ease-out hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+              className="group relative overflow-hidden rounded-xl border border-brand bg-surface transition-colors duration-200 ease-out hover:border-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
               key={list.id}
-              to={`/minhas-listas/tier/${String(list.id)}`}
+              to={`${headerRoutes.tierLists}/${String(list.id)}`}
             >
-              <div className="cut-corner-card-content overflow-hidden">
+              <div className="overflow-hidden">
                 <div aria-hidden="true" className="grid aspect-[2/1] grid-cols-5 overflow-hidden">
                   {sampleTiers.map((tier) => (
                     <span

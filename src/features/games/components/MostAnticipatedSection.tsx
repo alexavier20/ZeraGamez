@@ -61,7 +61,7 @@ function FeaturedAnticipatedGameCard({
 
   return (
     <Link
-      className="group relative flex min-h-[360px] flex-col justify-end overflow-hidden border border-border bg-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-bright sm:min-h-[420px] lg:min-h-[480px]"
+      className="group relative flex min-h-[360px] flex-col justify-end overflow-hidden rounded-xl border border-border bg-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-bright sm:min-h-[420px] lg:min-h-[480px]"
       to={`/jogos/${String(game.id)}`}
     >
       <GameArtwork className="absolute inset-0" game={game} />
@@ -94,7 +94,7 @@ function CompactAnticipatedGameCard({
 
   return (
     <Link
-      className="group grid min-h-[140px] grid-cols-[36%_minmax(0,1fr)] overflow-hidden border border-border bg-bg-secondary transition-colors duration-150 hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-bright"
+      className="group grid min-h-[140px] grid-cols-[36%_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-bg-secondary transition-colors duration-150 hover:border-brand/50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-bright"
       to={`/jogos/${String(game.id)}`}
     >
       <GameArtwork className="relative min-h-[140px]" game={game} />

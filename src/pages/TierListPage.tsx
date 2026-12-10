@@ -244,13 +244,13 @@ function TierGameTile({
         type="button"
       >
         {game.coverUrl === null ? (
-          <span className="grid size-[88px] place-items-center bg-bg-secondary text-text-muted">
+          <span className="grid size-[88px] place-items-center rounded-lg bg-bg-secondary text-text-muted">
             <Gamepad2 aria-hidden="true" size={24} />
           </span>
         ) : (
           <img
             alt=""
-            className="size-[88px] object-cover transition group-hover:brightness-110"
+            className="size-[88px] rounded-lg object-cover transition group-hover:brightness-110"
             draggable={false}
             loading="lazy"
             src={game.coverUrl}
@@ -370,7 +370,7 @@ function TierRow({
   const style = tierStyles[tier];
 
   return (
-    <div className="grid min-h-36 grid-cols-[76px_minmax(0,1fr)] overflow-hidden border border-border bg-bg-secondary sm:grid-cols-[96px_minmax(0,1fr)]">
+    <div className="grid min-h-36 grid-cols-[76px_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-bg-secondary sm:grid-cols-[96px_minmax(0,1fr)]">
       <div
         className={`grid place-items-center font-heading text-xl font-bold ${style.background} ${style.foreground}`}
       >
@@ -720,7 +720,7 @@ function TierListEditor({
         </div>
         <div
           aria-label="Jogos sem tier. Solte aqui para retirar um jogo de sua categoria ou ordene entre os jogos"
-          className="flex min-h-32 flex-wrap content-start gap-1 border border-dashed border-border bg-surface/40 p-2 transition-colors hover:border-brand/50 hover:bg-brand/5 sm:p-3"
+          className="flex min-h-32 flex-wrap content-start gap-1 rounded-xl border border-dashed border-border bg-surface/40 p-2 transition-colors hover:border-brand/50 hover:bg-brand/5 sm:p-3"
           onDragOver={(event) => {
             event.preventDefault();
             event.dataTransfer.dropEffect = 'move';
@@ -897,13 +897,13 @@ export function TierListPage() {
   };
 
   return (
-    <main className="site-container min-h-[calc(100dvh-3.5rem)] pb-28 pt-5 sm:pb-12 sm:pt-6 lg:pt-7">
+    <div>
       <Link
         className="mb-5 inline-flex items-center gap-2 rounded-md text-sm font-semibold text-text-muted transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-bright"
-        to="/minhas-listas"
+        to="/minhas-listas/tier"
       >
         <ArrowLeft aria-hidden="true" size={17} />
-        Minhas listas
+        Tier Lists
       </Link>
 
       {pageState.status === 'loading' ? (
@@ -961,7 +961,7 @@ export function TierListPage() {
           </div>
           {editingMetadata ? (
             <form
-              className="mt-6 space-y-4 border border-border bg-surface p-5 sm:p-6"
+              className="mt-6 space-y-4 rounded-xl border border-border bg-surface p-5 sm:p-6"
               onSubmit={(event) => {
                 void saveMetadata(event);
               }}
@@ -1057,6 +1057,6 @@ export function TierListPage() {
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }

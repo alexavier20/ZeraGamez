@@ -29,7 +29,7 @@ export function ReleaseViewSwitcher({
   return (
     <div
       aria-label="Filtrar por data"
-      className="flex w-fit max-w-full items-center gap-1 rounded-xl border border-border bg-bg-secondary p-1"
+      className="flex w-fit max-w-full items-center gap-1 rounded-xl border border-border bg-bg-secondary px-1 py-0.5"
       role="group"
     >
       <button

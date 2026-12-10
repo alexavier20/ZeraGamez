@@ -17,7 +17,7 @@ export function HomeReleaseCard({ item }: HomeReleaseCardProps) {
     <article className="min-w-0">
       <Link
         aria-label={`Ver detalhes de ${item.name}`}
-        className="group block overflow-hidden bg-bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+        className="group block overflow-hidden rounded-xl bg-bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
         to={`/jogos/${String(item.id)}`}
       >
         {item.coverUrl ? (
