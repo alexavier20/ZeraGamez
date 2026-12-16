@@ -100,6 +100,28 @@
 }
 
 @layer components {
+  .release-results-grid {
+    @apply grid grid-cols-1 gap-x-3 gap-y-6 sm:gap-x-4 sm:gap-y-8;
+
+    @variant sm {
+      grid-template-columns: repeat(
+        auto-fill,
+        minmax(min(100%, max(13rem, (100% - 4rem) / 5)), 1fr)
+      );
+    }
+  }
+
+  .surface-dot-texture {
+    background-image:
+      linear-gradient(90deg, var(--color-surface) 25%, transparent 85%),
+      radial-gradient(circle, rgb(255 255 255 / 17%) 1px, transparent 1px),
+      linear-gradient(120deg, var(--color-surface), var(--color-surface-hover));
+    background-size:
+      100% 100%,
+      8px 8px,
+      100% 100%;
+  }
+
   .modal-lower-right-cut {
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%);
   }

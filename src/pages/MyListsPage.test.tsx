@@ -7,6 +7,8 @@ import { ProtectedRoute } from '@/features/auth/components/ProtectedRoute';
 import { AuthProvider } from '@/features/auth/context/AuthProvider';
 import { ListsProvider } from '@/features/lists/context/ListsProvider';
 
+import { ListDetailsPage } from './ListDetailsPage';
+import { ListsLayout } from './ListsLayout';
 import { MyListsPage } from './MyListsPage';
 
 import type { AuthService } from '@/features/auth/api/auth-service';
@@ -75,15 +77,20 @@ function createRepository(listSummaries: ListsRepository['listSummaries']): List
   };
 }
 
-function renderMyLists(repository: ListsRepository) {
+function renderMyLists(repository: ListsRepository, path = '/minhas-listas') {
   const auth = createAuthService();
   render(
     <AuthProvider service={auth.service}>
       <ListsProvider repository={repository}>
-        <MemoryRouter initialEntries={['/minhas-listas']}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
+            <Route path="/jogos/:gameId" element={<h1>Detalhes do jogo</h1>} />
             <Route element={<ProtectedRoute />}>
-              <Route element={<MyListsPage />} path="/minhas-listas" />
+              <Route element={<ListsLayout />} path="/minhas-listas">
+                <Route index element={<MyListsPage />} />
+                <Route path="favoritos" element={<MyListsPage key="favorites" favoritesOnly />} />
+                <Route path=":listId" element={<ListDetailsPage />} />
+              </Route>
             </Route>
           </Routes>
         </MemoryRouter>
@@ -94,13 +101,115 @@ function renderMyLists(repository: ListsRepository) {
 }
 
 describe('MyListsPage', () => {
-  it('shows list summaries and links to creation', async () => {
+  it('opens cards and favorites on a standalone page and returns to the collection', async () => {
+    const user = userEvent.setup();
+    renderMyLists(createRepository(vi.fn().mockResolvedValue([{ ...rpgList, isFavorite: true }])));
+    const card = await screen.findByRole('link', { name: 'Abrir detalhes da lista RPGs' });
+    expect(card).toHaveAttribute('href', '/minhas-listas/7');
+    await user.click(card);
+    expect(await screen.findByRole('heading', { level: 1, name: 'RPGs' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Seções de listas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Suas listas' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Voltar para minhas listas' }));
+    expect(await screen.findByRole('region', { name: 'Suas listas' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Seções de listas' })).toBeInTheDocument();
+    expect(screen.getAllByText('RPGs')).toHaveLength(1);
+    await user.click(screen.getByRole('link', { name: 'Favoritos' }));
+    const favorites = await screen.findByRole('region', { name: 'Listas favoritas' });
+    await user.click(within(favorites).getByRole('link', { name: 'Abrir detalhes da lista RPGs' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'RPGs' })).toBeInTheDocument();
+  });
+
+  it.each(['Lista', 'Grade'])('opens the game details from %s view', async (view) => {
+    const user = userEvent.setup();
+    const repository = createRepository(vi.fn().mockResolvedValue([rpgList]));
+    const getListGames = vi
+      .fn()
+      .mockResolvedValue([{ igdbId: 101, name: 'Neon Vale', coverUrl: null, releaseDate: null }]);
+    renderMyLists({ ...repository, getListGames }, '/minhas-listas/7');
+
+    await user.click(await screen.findByRole('button', { name: view }));
+    const game = await screen.findByRole('link', { name: 'Ver detalhes de Neon Vale' });
+    expect(game).toHaveAttribute('href', '/jogos/101');
+    await user.click(game);
+    expect(await screen.findByRole('heading', { name: 'Detalhes do jogo' })).toBeInTheDocument();
+  });
+
+  it('paginates game rows after filtering and returns from an emptied last page', async () => {
+    const user = userEvent.setup();
+    const games = Array.from({ length: 11 }, (_, index) => ({
+      coverUrl: null,
+      igdbId: index + 1,
+      name: `Jogo ${String(index + 1)}`,
+      releaseDate: null,
+    }));
+    const repository = createRepository(vi.fn().mockResolvedValue([rpgList]));
+    renderMyLists(
+      { ...repository, getListGames: vi.fn().mockResolvedValue(games) },
+      '/minhas-listas/7',
+    );
+
+    const section = within(await screen.findByRole('region', { name: 'Jogos da lista' }));
+    const next = await section.findByRole('button', { name: 'Próxima página' });
+    expect(section.getAllByRole('listitem')).toHaveLength(10);
+    await user.click(next);
+    expect(section.getAllByRole('listitem')).toHaveLength(1);
+    expect(section.getByText('Jogo 11')).toBeInTheDocument();
+    expect(next).toBeDisabled();
+
+    const search = section.getByRole('searchbox', { name: 'Buscar nesta lista' });
+    await user.type(search, 'Jogo 1');
+    expect(section.getAllByRole('listitem')).toHaveLength(3);
+    expect(
+      section.queryByRole('navigation', { name: 'Paginação dos jogos' }),
+    ).not.toBeInTheDocument();
+    await user.clear(search);
+    expect(section.getAllByRole('listitem')).toHaveLength(10);
+
+    await user.click(section.getByRole('button', { name: 'Próxima página' }));
+    await user.click(section.getByRole('button', { name: 'Remover Jogo 11 da lista' }));
+    await waitFor(() => {
+      expect(section.getAllByRole('listitem')).toHaveLength(10);
+    });
+    expect(
+      section.queryByRole('navigation', { name: 'Paginação dos jogos' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows only favorite cards and removes the last one via its heart', async () => {
+    const user = userEvent.setup();
+    const repository = createRepository(
+      vi
+        .fn()
+        .mockResolvedValueOnce([
+          { ...rpgList, isFavorite: true },
+          { ...rpgList, id: 8, name: 'Corrida' },
+        ])
+        .mockResolvedValue([rpgList]),
+    );
+    const setListFavorite = vi.fn().mockResolvedValue(undefined);
+    renderMyLists({ ...repository, setListFavorite }, '/minhas-listas/favoritos');
+    const remove = await screen.findByRole('button', { name: 'Remover RPGs dos favoritos' });
+    expect(screen.queryByText('Corrida')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    await user.click(remove);
+    expect(setListFavorite).toHaveBeenCalledWith(7, false);
+    expect(await screen.findByText(/Nenhuma lista favorita ainda/)).toBeInTheDocument();
+  });
+
+  it.each(['/minhas-listas/7', '/minhas-listas?lista=7'])('opens %s directly', async (path) => {
+    renderMyLists(createRepository(vi.fn().mockResolvedValue([rpgList])), path);
+    expect(await screen.findByRole('heading', { level: 1, name: 'RPGs' })).toBeInTheDocument();
+  });
+
+  it('shows list summaries and the creation card', async () => {
     renderMyLists(createRepository(vi.fn().mockResolvedValue([rpgList])));
 
     expect(await screen.findByRole('heading', { name: 'Minhas listas' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'RPGs' })).toBeInTheDocument();
     const addListLinks = screen.getAllByRole('link', { name: 'Nova lista' });
-    expect(addListLinks).toHaveLength(2);
+    expect(addListLinks).toHaveLength(1);
     for (const link of addListLinks) {
       expect(link).toHaveAttribute('href', '/minhas-listas/nova');
     }
@@ -120,7 +229,7 @@ describe('MyListsPage', () => {
     renderMyLists(createRepository(vi.fn().mockResolvedValue([])));
 
     expect(await screen.findByText('Você ainda não criou nenhuma lista.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Criar minha primeira lista' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Nova lista' })).toHaveAttribute(
       'href',
       '/minhas-listas/nova',
     );

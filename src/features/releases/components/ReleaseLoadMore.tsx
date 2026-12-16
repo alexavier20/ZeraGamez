@@ -48,7 +48,7 @@ export function ReleaseLoadMore({
   if (pagination.status === 'loading') {
     return (
       <LoadingPreview label="Carregando mais lançamentos…" className="mt-8">
-        <div className="grid grid-cols-1 gap-x-3 gap-y-6 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-8 xl:grid-cols-4">
+        <div className="release-results-grid">
           {[0, 1, 2, 3].map((index) => (
             <div key={index}>
               <Skeleton className="aspect-video rounded-xl" />

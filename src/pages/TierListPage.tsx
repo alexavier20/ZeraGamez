@@ -143,7 +143,7 @@ function TierGameTile({
   onDragOverGame: (event: DragEvent<HTMLDivElement>, gameId: number, edge: DropEdge) => void;
   onDropOnGame: (event: DragEvent<HTMLDivElement>, gameId: number, edge: DropEdge) => void;
   onRemove: (gameId: number) => void;
-  onDragStart: (event: DragEvent<HTMLButtonElement>, gameId: number) => void;
+  onDragStart: (event: DragEvent<HTMLAnchorElement>, gameId: number) => void;
   removing: boolean;
 }>) {
   const tileRef = useRef<HTMLDivElement>(null);
@@ -230,18 +230,17 @@ function TierGameTile({
           className={`pointer-events-none absolute inset-y-1 z-20 w-1 rounded-full bg-brand shadow-[0_0_0_2px_#fff] ${dropEdge === 'before' ? 'left-0' : 'right-0'}`}
         />
       )}
-      <button
+      <Link
         aria-describedby={tooltipVisible ? tooltipId : undefined}
-        aria-label={`Arraste ${game.name} para um tier ou para reordenar os jogos`}
-        className={`flex w-full flex-col items-center gap-1 p-1 text-center transition-[opacity,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${dragging ? 'scale-95 cursor-grabbing opacity-40' : 'cursor-grab active:cursor-grabbing'} disabled:cursor-not-allowed disabled:opacity-50`}
-        disabled={disabled}
+        aria-label={`Ver detalhes de ${game.name}`}
+        className={`flex w-full flex-col items-center gap-1 p-1 text-center transition-[opacity,transform] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${dragging ? 'scale-95 cursor-grabbing opacity-40' : disabled ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing'}`}
         draggable={!disabled}
         onDragEnd={onDragEnd}
         onDragStart={(event) => {
           hideTooltip();
           onDragStart(event, game.igdbId);
         }}
-        type="button"
+        to={`/jogos/${String(game.igdbId)}`}
       >
         {game.coverUrl === null ? (
           <span className="grid size-[88px] place-items-center rounded-lg bg-bg-secondary text-text-muted">
@@ -259,7 +258,7 @@ function TierGameTile({
         <span className="w-full truncate text-[10px] font-semibold text-content-primary">
           {game.name}
         </span>
-      </button>
+      </Link>
       <button
         aria-label={`Remover ${game.name} da Tier List`}
         className="absolute right-1 top-1 z-10 grid size-7 place-items-center rounded-full border border-white bg-red-600 text-white shadow-md transition-colors hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright disabled:cursor-not-allowed disabled:opacity-60"
@@ -311,7 +310,8 @@ function TierGameTile({
   );
 }
 
-function startGameDrag(event: DragEvent<HTMLButtonElement>, gameId: number) {
+function startGameDrag(event: DragEvent<HTMLAnchorElement>, gameId: number) {
+  event.dataTransfer.clearData();
   event.dataTransfer.setData('text/plain', String(gameId));
   event.dataTransfer.effectAllowed = 'move';
 }
@@ -362,7 +362,7 @@ function TierRow({
   onDragOverGame: (event: DragEvent<HTMLDivElement>, gameId: number, edge: DropEdge) => void;
   onDropOnGame: (event: DragEvent<HTMLDivElement>, gameId: number, edge: DropEdge) => void;
   onRemove: (gameId: number) => void;
-  onDragStart: (event: DragEvent<HTMLButtonElement>, gameId: number) => void;
+  onDragStart: (event: DragEvent<HTMLAnchorElement>, gameId: number) => void;
   onMove: (gameId: number, tier: TierLabel | null, position?: number) => void;
   removingGameId: number | null;
   tier: TierLabel;
@@ -578,7 +578,7 @@ function TierListEditor({
     }
   };
 
-  const startDraggingGame = (event: DragEvent<HTMLButtonElement>, gameId: number) => {
+  const startDraggingGame = (event: DragEvent<HTMLAnchorElement>, gameId: number) => {
     startGameDrag(event, gameId);
     setDropTarget(null);
     setDraggedGameId(gameId);

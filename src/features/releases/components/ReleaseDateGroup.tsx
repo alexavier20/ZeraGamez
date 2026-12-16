@@ -1,3 +1,5 @@
+import { CalendarDays } from 'lucide-react';
+
 import { ReleaseCard } from '@/features/releases/components/ReleaseCard';
 import {
   formatReleaseDate,
@@ -25,42 +27,46 @@ export function ReleaseDateGroup({
 }: ReleaseDateGroupProps): React.ReactElement {
   const pendingItemMatchesGroup = pendingAction?.releaseDate === group.releaseDate;
   const dayKind = getReleaseDayKind(group.releaseDate, generatedAt);
+  const showTodayBadge = headingMode === 'relative' && dayKind === 'today';
+  const showTomorrowLabel = headingMode === 'relative' && dayKind === 'tomorrow';
   const date = formatReleaseDate(group.releaseDate, headingMode === 'full');
   const headingId = `release-date-${group.releaseDate}`;
-  const heading =
-    headingMode === 'full'
-      ? date
-      : dayKind === 'today'
-        ? `Hoje ${date}`
-        : dayKind === 'tomorrow'
-          ? `Amanhã — ${date}`
-          : date;
-  const mobileHeading =
-    headingMode === 'full' ? date : dayKind === 'today' ? `Hoje — ${date}` : heading;
 
   return (
     <section aria-labelledby={headingId}>
-      <h2 aria-label={heading} className="font-heading" id={headingId}>
-        <span className="hidden items-center gap-2 text-xl font-semibold text-text-primary sm:flex">
-          {headingMode === 'relative' && dayKind === 'today' ? (
-            <span className="rounded-md bg-brand px-2 py-1 text-xs font-semibold text-brand-ink">
-              Hoje
-            </span>
-          ) : null}
-          {headingMode === 'relative' && dayKind === 'today' ? ' ' : null}
-          {headingMode === 'relative' && dayKind === 'tomorrow' ? (
-            <span>Amanhã — {date}</span>
-          ) : (
-            <span>{date}</span>
-          )}
+      <h2
+        className="surface-dot-texture relative flex flex-wrap items-center gap-2 rounded-xl border border-border-brand bg-surface py-6 pr-20 pl-4 font-heading text-lg font-semibold leading-snug text-text-primary sm:py-8 sm:pr-28 sm:pl-5 sm:text-xl"
+        id={headingId}
+      >
+        {dayKind !== 'today' ? (
+          <CalendarDays
+            aria-hidden="true"
+            className="shrink-0 text-text-muted"
+            size={18}
+            strokeWidth={1.5}
+          />
+        ) : null}
+        {showTodayBadge ? (
+          <span className="rounded-md bg-brand px-2 py-1 text-xs font-semibold text-brand-ink">
+            Hoje
+          </span>
+        ) : null}
+        {showTodayBadge ? ' ' : null}
+        <span>
+          {showTomorrowLabel ? 'Amanhã — ' : null}
+          <time dateTime={group.releaseDate}>{date}</time>
         </span>
-        <span className="text-sm font-medium text-text-muted sm:hidden">{mobileHeading}</span>
+        <img
+          alt=""
+          className="pointer-events-none absolute top-1/2 right-3 size-14 -translate-y-1/2 sm:right-5 sm:size-20"
+          decoding="async"
+          height={256}
+          src="/assets/images/release-calendar.png"
+          width={256}
+        />
       </h2>
 
-      <ul
-        aria-labelledby={headingId}
-        className="mt-3 grid list-none grid-cols-1 gap-x-3 gap-y-6 p-0 sm:mt-4 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-8 xl:grid-cols-4"
-      >
+      <ul aria-labelledby={headingId} className="release-results-grid mt-7 list-none p-0 sm:mt-8">
         {group.items.map((item) => (
           <li
             className="sm:[content-visibility:auto] sm:[contain-intrinsic-size:340px]"

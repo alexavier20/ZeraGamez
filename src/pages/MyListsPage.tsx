@@ -1,27 +1,32 @@
-import { ChevronLeft, ChevronRight, Heart, Pin, Plus, Settings } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Heart, Pin, Plus, Search, Settings, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useSearchParams } from 'react-router';
+import { Link, Navigate, Outlet, useSearchParams } from 'react-router';
 
-import { AddGamesToListModal } from '@/features/lists/components/AddGamesToListModal';
 import { DeleteListModal } from '@/features/lists/components/DeleteListModal';
-import { ListDetailsModal } from '@/features/lists/components/ListDetailsModal';
 import { isListsOperationCancelled, useLists } from '@/features/lists/context/ListsProvider';
+import { EmptyListLogo } from '@/shared/components/EmptyListLogo';
 import { headerRoutes } from '@/shared/components/header/header.config';
 import { ListCardsLoading } from '@/shared/components/LoadingSkeletons';
 
-import type { CreateListInput, UserListSummary } from '@/features/lists/model/lists';
+import type { UserListSummary } from '@/features/lists/model/lists';
 
-type ListModalMode = 'add-games' | 'details';
 const LISTS_PER_PAGE = 10;
+
+function normalizeListSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR');
+}
 
 interface ListSummaryProps {
   readonly list: UserListSummary;
   readonly onDelete: (list: UserListSummary) => void;
-  readonly onSelect: (list: UserListSummary) => void;
   readonly onToggleFavorite: (listId: number, desired: boolean) => Promise<void>;
 }
 
-function ListSummary({ list, onDelete, onSelect, onToggleFavorite }: ListSummaryProps) {
+function ListSummary({ list, onDelete, onToggleFavorite }: ListSummaryProps) {
+  const listPath = headerRoutes.lists + '/' + String(list.id);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isUpdatingFavorite, setIsUpdatingFavorite] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -68,16 +73,16 @@ function ListSummary({ list, onDelete, onSelect, onToggleFavorite }: ListSummary
 
   return (
     <article className="group relative overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-150 hover:border-brand-bright/70">
-      <button
-        aria-haspopup="dialog"
+      <Link
         aria-label={`Abrir detalhes da lista ${list.name}`}
         className="flex h-full w-full flex-col overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-brand-bright"
-        onClick={() => {
-          onSelect(list);
-        }}
-        type="button"
+        to={listPath}
       >
-        {covers.length > 0 ? (
+        {list.gameCount === 0 ? (
+          <div className="flex aspect-[2/1] w-full shrink-0 items-center justify-center bg-bg-secondary px-6">
+            <EmptyListLogo />
+          </div>
+        ) : covers.length > 0 ? (
           <div
             className={`grid aspect-[2/1] w-full shrink-0 overflow-hidden bg-bg-secondary ${coverColumnClass}`}
           >
@@ -93,7 +98,7 @@ function ListSummary({ list, onDelete, onSelect, onToggleFavorite }: ListSummary
         ) : (
           <div aria-hidden="true" className="aspect-[2/1] w-full shrink-0 bg-bg-secondary" />
         )}
-        <div className="flex w-full flex-1 items-center justify-between gap-3 border-t border-border px-3 py-2.5">
+        <div className="surface-dot-texture flex w-full flex-1 items-center justify-between gap-3 border-t border-border px-3 py-2.5">
           <h2 className="flex min-h-8 min-w-0 flex-1 items-center gap-2 font-heading text-sm leading-5 font-semibold text-content-primary">
             {list.systemKey === null ? null : (
               <Pin
@@ -111,7 +116,7 @@ function ListSummary({ list, onDelete, onSelect, onToggleFavorite }: ListSummary
             {String(list.gameCount)} {list.gameCount === 1 ? 'jogo' : 'jogos'}
           </span>
         </div>
-      </button>
+      </Link>
       <div className="absolute top-2 right-2 z-10 flex items-start">
         <button
           aria-label={
@@ -120,7 +125,7 @@ function ListSummary({ list, onDelete, onSelect, onToggleFavorite }: ListSummary
               : `Adicionar ${list.name} aos favoritos`
           }
           aria-pressed={list.isFavorite === true}
-          className={`flex h-11 w-9 items-center justify-center rounded-lg transition-transform duration-150 hover:scale-110 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${list.isFavorite === true ? 'text-brand-bright' : 'text-white'}`}
+          className={`flex h-11 w-7 items-center justify-center rounded-lg transition-transform duration-150 hover:scale-110 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${list.isFavorite === true ? 'text-secondary' : 'text-white'}`}
           disabled={isUpdatingFavorite}
           onClick={() => void toggleFavorite()}
           type="button"
@@ -128,7 +133,7 @@ function ListSummary({ list, onDelete, onSelect, onToggleFavorite }: ListSummary
           <Heart
             aria-hidden="true"
             className="list-card-action-icon"
-            fill={list.isFavorite === true ? 'currentColor' : 'none'}
+            fill="none"
             size={20}
             strokeWidth={2.4}
           />
@@ -139,7 +144,7 @@ function ListSummary({ list, onDelete, onSelect, onToggleFavorite }: ListSummary
               aria-controls={settingsMenuId}
               aria-expanded={settingsOpen}
               aria-label={`Configurações da lista ${list.name}`}
-              className="flex h-11 w-9 items-center justify-center rounded-lg text-white transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+              className="flex h-11 w-7 items-center justify-center rounded-lg text-white transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
               onClick={() => {
                 setSettingsOpen((open) => !open);
               }}
@@ -160,16 +165,12 @@ function ListSummary({ list, onDelete, onSelect, onToggleFavorite }: ListSummary
                 aria-label={`Opções da lista ${list.name}`}
                 role="group"
               >
-                <button
+                <Link
                   className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-content-primary transition-colors duration-150 hover:bg-brand-bright/30 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-bright"
-                  onClick={() => {
-                    setSettingsOpen(false);
-                    onSelect(list);
-                  }}
-                  type="button"
+                  to={listPath}
                 >
                   Editar
-                </button>
+                </Link>
                 <button
                   className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-red-700 transition-colors duration-150 hover:bg-red-800/15 focus-visible:outline-2 focus-visible:outline-red-300"
                   onClick={() => {
@@ -189,28 +190,14 @@ function ListSummary({ list, onDelete, onSelect, onToggleFavorite }: ListSummary
   );
 }
 
-export function MyListsPage() {
+export function MyListsPage({ favoritesOnly = false }: { readonly favoritesOnly?: boolean }) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const normalizedSearchQuery = normalizeListSearch(searchQuery.trim());
+  const isSearching = normalizedSearchQuery.length > 0;
   const lists = useLists();
-  const {
-    addGamesToList,
-    deleteList,
-    listsState,
-    loadLists,
-    scopeVersion,
-    setListFavorite,
-    updateList,
-  } = lists;
-  const [searchParams, setSearchParams] = useSearchParams();
-  const requestedListIdValue = searchParams.get('lista');
-  const requestedListId =
-    requestedListIdValue !== null && /^\d+$/.test(requestedListIdValue)
-      ? Number(requestedListIdValue)
-      : null;
-  const [selectedList, setSelectedList] = useState<{
-    readonly list: UserListSummary;
-    readonly mode: ListModalMode;
-    readonly scopeVersion: number;
-  } | null>(null);
+  const { deleteList, listsState, loadLists, scopeVersion, setListFavorite } = lists;
+  const [searchParams] = useSearchParams();
+  const legacyId = searchParams.get('lista');
   const [deleteTarget, setDeleteTarget] = useState<{
     readonly list: UserListSummary;
     readonly scopeVersion: number;
@@ -220,12 +207,6 @@ export function MyListsPage() {
   const [favoriteErrorMessage, setFavoriteErrorMessage] = useState<string | null>(null);
   const [listsPage, setListsPage] = useState(0);
   const activeDeleteList = deleteTarget?.scopeVersion === scopeVersion ? deleteTarget.list : null;
-  const activeList =
-    selectedList?.scopeVersion === scopeVersion
-      ? listsState.status === 'success'
-        ? (listsState.lists.find((list) => list.id === selectedList.list.id) ?? selectedList.list)
-        : selectedList.list
-      : null;
   const systemLists =
     listsState.status === 'success'
       ? listsState.lists.filter((list) => list.systemKey !== null)
@@ -234,7 +215,12 @@ export function MyListsPage() {
     listsState.status === 'success'
       ? listsState.lists.filter((list) => list.systemKey === null)
       : [];
-  const displayedLists = [...systemLists, ...userLists];
+  const allLists = [...systemLists, ...userLists];
+  const collection = favoritesOnly ? allLists.filter((list) => list.isFavorite === true) : allLists;
+  const showCreateCard = !favoritesOnly && !isSearching;
+  const displayedLists = isSearching
+    ? collection.filter((list) => normalizeListSearch(list.name).includes(normalizedSearchQuery))
+    : collection;
   const pageCount = Math.ceil(displayedLists.length / LISTS_PER_PAGE);
   const currentPage = Math.min(listsPage, Math.max(0, pageCount - 1));
   const visibleLists = displayedLists.slice(
@@ -246,44 +232,10 @@ export function MyListsPage() {
     setListsPage((page) => Math.min(page, Math.max(0, pageCount - 1)));
   }, [pageCount]);
 
-  const closeModal = useCallback(() => {
-    setSelectedList(null);
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.delete('lista');
-        return next;
-      },
-      { replace: true },
-    );
-  }, [setSearchParams]);
-  const saveGames = useCallback(
-    (games: Parameters<typeof addGamesToList>[0]) => {
-      if (activeList === null) return Promise.resolve();
-      return addGamesToList(games, activeList.id);
-    },
-    [activeList, addGamesToList],
-  );
-  const returnToDetails = useCallback(() => {
-    setSelectedList((current) => (current === null ? null : { ...current, mode: 'details' }));
-  }, []);
-  const openAddGames = useCallback(() => {
-    setSelectedList((current) => (current === null ? null : { ...current, mode: 'add-games' }));
-  }, []);
-  const updateSelectedList = useCallback(
-    async (listId: number, input: CreateListInput) => {
-      await updateList(listId, input);
-      setSelectedList((current) =>
-        current?.list.id !== listId
-          ? current
-          : {
-              ...current,
-              list: { ...current.list, name: input.name, description: input.description || null },
-            },
-      );
-    },
-    [updateList],
-  );
+  useEffect(() => {
+    setListsPage(0);
+  }, [searchQuery]);
+
   const closeDeleteModal = useCallback(() => {
     setDeleteTarget(null);
     setDeleteErrorMessage(null);
@@ -296,7 +248,6 @@ export function MyListsPage() {
     try {
       await deleteList(activeDeleteList.id);
       setDeleteTarget(null);
-      setSelectedList((current) => (current?.list.id === activeDeleteList.id ? null : current));
     } catch (error) {
       if (!isListsOperationCancelled(error)) {
         setDeleteErrorMessage(
@@ -313,25 +264,6 @@ export function MyListsPage() {
   useEffect(() => {
     if (listsState.status === 'idle') void loadLists();
   }, [listsState.status, loadLists]);
-
-  useEffect(() => {
-    if (
-      listsState.status !== 'success' ||
-      requestedListId === null ||
-      !Number.isSafeInteger(requestedListId)
-    ) {
-      return;
-    }
-
-    const requestedList = listsState.lists.find((list) => list.id === requestedListId);
-    if (requestedList === undefined) return;
-
-    setSelectedList((current) =>
-      current?.list.id === requestedList.id && current.scopeVersion === scopeVersion
-        ? current
-        : { list: requestedList, mode: 'details', scopeVersion },
-    );
-  }, [listsState, requestedListId, scopeVersion]);
 
   const toggleListFavorite = useCallback(
     async (listId: number, desired: boolean) => {
@@ -350,20 +282,49 @@ export function MyListsPage() {
     },
     [setListFavorite],
   );
-
+  if (legacyId && /^\d+$/.test(legacyId))
+    return <Navigate replace to={headerRoutes.lists + '/' + legacyId} />;
   return (
     <>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="flex items-center gap-2 font-heading text-xl font-semibold text-text-primary sm:text-2xl">
           <span
             aria-hidden="true"
             className="h-6 w-1.5 shrink-0 -translate-y-0.5 rounded-full bg-brand"
           />
-          Minhas listas
+          {isSearching ? 'Resultados da busca' : favoritesOnly ? 'Favoritos' : 'Minhas listas'}
         </h1>
+        <div aria-label="Buscar listas" className="relative w-full sm:w-72" role="search">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-muted"
+            size={18}
+            strokeWidth={1.8}
+          />
+          <input
+            aria-label="Buscar listas pelo nome"
+            autoComplete="off"
+            className="h-11 w-full rounded-lg border border-border bg-surface pr-10 pl-10 text-sm text-content-primary placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright [&::-webkit-search-cancel-button]:hidden"
+            maxLength={80}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Buscar listas..."
+            type="search"
+            value={searchQuery}
+          />
+          {searchQuery.length > 0 ? (
+            <button
+              aria-label="Limpar busca de listas"
+              className="absolute top-1/2 right-1 flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-text-muted hover:text-text-primary focus-visible:outline-2 focus-visible:outline-brand-bright"
+              onClick={() => setSearchQuery('')}
+              type="button"
+            >
+              <X aria-hidden="true" size={18} strokeWidth={1.8} />
+            </button>
+          ) : null}
+        </div>
       </div>
 
-      <section aria-label="Suas listas" className="mt-8">
+      <section aria-label={favoritesOnly ? 'Listas favoritas' : 'Suas listas'} className="mt-8">
         {favoriteErrorMessage === null ? null : (
           <p
             className="mb-4 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-700"
@@ -389,32 +350,43 @@ export function MyListsPage() {
           </div>
         ) : (
           <div>
-            {displayedLists.length === 0 ? (
-              <p className="mb-5 text-sm text-text-muted">Você ainda não criou nenhuma lista.</p>
+            {isSearching ? (
+              <p className="mb-5 text-sm text-text-muted" role="status">
+                {displayedLists.length === 0
+                  ? 'Nenhuma lista encontrada.'
+                  : `${String(displayedLists.length)} ${displayedLists.length === 1 ? 'lista encontrada' : 'listas encontradas'}.`}
+              </p>
+            ) : displayedLists.length === 0 ? (
+              <p className="mb-5 text-sm text-text-muted">
+                {favoritesOnly
+                  ? 'Nenhuma lista favorita ainda. Use o coração em Minhas listas para adicionar uma.'
+                  : 'Você ainda não criou nenhuma lista.'}
+              </p>
             ) : null}
-            <div className="grid gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {visibleLists.map((list) => (
-                <ListSummary
-                  key={list.id}
-                  list={list}
-                  onDelete={(selected) => {
-                    setDeleteErrorMessage(null);
-                    setDeleteTarget({ list: selected, scopeVersion });
-                  }}
-                  onSelect={(selected) => {
-                    setSelectedList({ list: selected, mode: 'details', scopeVersion });
-                  }}
-                  onToggleFavorite={toggleListFavorite}
-                />
-              ))}
-              <Link
-                className="group flex min-h-[190px] w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface text-text-muted transition-colors duration-150 hover:border-brand-bright hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
-                to={headerRoutes.createList}
-              >
-                <Plus aria-hidden="true" className="text-brand" size={28} strokeWidth={1.8} />
-                <span className="text-sm font-medium">Nova lista</span>
-              </Link>
-            </div>
+            {visibleLists.length > 0 || showCreateCard ? (
+              <div className="grid gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {visibleLists.map((list) => (
+                  <ListSummary
+                    key={list.id}
+                    list={list}
+                    onDelete={(selected) => {
+                      setDeleteErrorMessage(null);
+                      setDeleteTarget({ list: selected, scopeVersion });
+                    }}
+                    onToggleFavorite={toggleListFavorite}
+                  />
+                ))}
+                {!showCreateCard ? null : (
+                  <Link
+                    className="group flex min-h-[190px] w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface text-text-muted transition-colors duration-150 hover:border-brand-bright hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+                    to={headerRoutes.createList}
+                  >
+                    <Plus aria-hidden="true" className="text-brand" size={28} strokeWidth={1.8} />
+                    <span className="text-sm font-medium">Nova lista</span>
+                  </Link>
+                )}
+              </div>
+            ) : null}
             {pageCount > 1 ? (
               <nav
                 aria-label="Paginação das listas"
@@ -455,21 +427,6 @@ export function MyListsPage() {
           </div>
         )}
       </section>
-      {activeList === null || selectedList === null ? null : selectedList.mode === 'add-games' ? (
-        <AddGamesToListModal list={activeList} onClose={returnToDetails} onSave={saveGames} />
-      ) : (
-        <ListDetailsModal
-          list={activeList}
-          onAddGames={openAddGames}
-          onClose={closeModal}
-          onLoadCoverGameIds={lists.getListCoverGameIds}
-          onLoadGames={lists.loadListGames}
-          onMoveGame={lists.moveGameInList}
-          onRemoveGame={lists.removeGameFromList}
-          onSetCoverGameIds={lists.setListCoverGameIds}
-          onUpdate={updateSelectedList}
-        />
-      )}
       {activeDeleteList === null ? null : (
         <DeleteListModal
           errorMessage={deleteErrorMessage}

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import { useAuth } from '@/features/auth/context/AuthProvider';
 import { createSupabaseTierListsRepository } from '@/features/tier-lists/api/tier-lists-repository';
+import { EmptyListLogo } from '@/shared/components/EmptyListLogo';
 import { ListCardsLoading } from '@/shared/components/LoadingSkeletons';
 import { headerRoutes } from '@/shared/components/header/header.config';
 import { getSupabaseClient } from '@/shared/supabase/client';
@@ -77,7 +78,7 @@ export function TierListsSection() {
         <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center">
           <p className="text-text-muted">Você ainda não criou nenhuma Tier List.</p>
           <Link
-      className="mt-5 inline-flex cut-corner-button bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink transition-colors duration-150 hover:bg-brand-hover hover:text-brand-ink"
+            className="mt-5 inline-flex cut-corner-button bg-brand px-4 py-2.5 text-sm font-semibold text-brand-ink transition-colors duration-150 hover:bg-brand-hover hover:text-brand-ink"
             to={headerRoutes.createTierList}
           >
             Criar Tier List
@@ -87,12 +88,19 @@ export function TierListsSection() {
         <div className="grid gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {state.lists.map((list) => (
             <Link
-              className="group relative overflow-hidden rounded-xl border border-brand bg-surface transition-colors duration-200 ease-out hover:border-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
+              className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-150 hover:border-brand-bright/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
               key={list.id}
               to={`${headerRoutes.tierLists}/${String(list.id)}`}
             >
-              <div className="overflow-hidden">
-                <div aria-hidden="true" className="grid aspect-[2/1] grid-cols-5 overflow-hidden">
+              {list.gameCount === 0 ? (
+                <div className="flex aspect-[2/1] w-full shrink-0 items-center justify-center bg-bg-secondary px-6">
+                  <EmptyListLogo />
+                </div>
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="grid aspect-[2/1] w-full shrink-0 grid-cols-5 overflow-hidden bg-bg-secondary brightness-[0.85]"
+                >
                   {sampleTiers.map((tier) => (
                     <span
                       className={`${tier.color} grid place-items-center font-heading text-sm font-semibold`}
@@ -102,27 +110,17 @@ export function TierListsSection() {
                     </span>
                   ))}
                 </div>
-                <div className="flex h-12 flex-col justify-center bg-brand px-4 text-brand-ink transition-colors duration-200 ease-out group-hover:bg-red-600 group-hover:text-text-primary">
-                  <div className="flex h-7 items-center justify-between gap-3">
-                    <h3
-                      className="min-w-0 flex-1 truncate font-heading text-sm leading-5 font-semibold text-brand-ink transition-colors duration-200 ease-out group-hover:text-text-primary"
-                      title={list.name}
-                    >
-                      {list.name}
-                    </h3>
-                    <span className="shrink-0 text-[11px] leading-5 font-medium tabular-nums text-brand-ink transition-colors duration-200 ease-out group-hover:text-text-primary">
-                      {String(list.gameCount)} {list.gameCount === 1 ? 'jogo' : 'jogos'}
-                    </span>
-                  </div>
-                  {list.description?.trim() ? (
-                    <p
-                      className="flex h-5 items-center truncate text-xs leading-4 text-brand-ink transition-colors duration-200 ease-out group-hover:text-text-primary"
-                      title={list.description}
-                    >
-                      {list.description}
-                    </p>
-                  ) : null}
-                </div>
+              )}
+              <div className="surface-dot-texture flex w-full flex-1 items-center justify-between gap-3 border-t border-border px-3 py-2.5">
+                <h3
+                  className="flex min-h-8 min-w-0 flex-1 items-center font-heading text-sm leading-5 font-semibold text-content-primary"
+                  title={list.name}
+                >
+                  <span className="line-clamp-2 break-words">{list.name}</span>
+                </h3>
+                <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-text-muted">
+                  {String(list.gameCount)} {list.gameCount === 1 ? 'jogo' : 'jogos'}
+                </span>
               </div>
             </Link>
           ))}

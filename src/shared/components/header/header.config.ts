@@ -5,6 +5,7 @@ export const headerRoutes = {
   reviews: '/avaliacoes',
   releases: '/lancamentos',
   lists: '/minhas-listas',
+  favoriteLists: '/minhas-listas/favoritos',
   tierLists: '/minhas-listas/tier',
   hype: '/to-no-hype',
   createList: '/minhas-listas/nova',

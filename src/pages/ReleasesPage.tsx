@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/features/auth/context/AuthProvider';
@@ -31,6 +32,7 @@ import { formatReleaseDate } from '@/features/releases/model/release-presentatio
 import { PageHeading } from '@/shared/components/page-heading/PageHeading';
 
 const resultsId = 'release-results';
+const filtersId = 'release-filters';
 
 function releaseSubtitle(selectedDate: string | null, state: ReleasesState): string | undefined {
   if (selectedDate === null) return undefined;
@@ -48,6 +50,7 @@ export function ReleasesPage() {
   const { loadWantToPlayIds, scopeVersion } = useLists();
   const currentDate = todayInSaoPaulo();
   const [filters, setFilters] = useState<ReleaseFilterSelection>(defaultReleaseFilterSelection);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [visibleMonth, setVisibleMonth] = useState(() => calendarMonthStart(currentDate));
@@ -196,12 +199,16 @@ export function ReleasesPage() {
     setCalendarOpen(open);
   };
 
+  const sidebarToggleLabel = sidebarExpanded ? 'Recolher filtros' : 'Expandir filtros';
+
   return (
     <main
       aria-label="Lançamentos"
       className="site-container min-h-[calc(100dvh-3.5rem)] pb-28 pt-5 sm:pb-12 sm:pt-6 lg:pt-7"
     >
-      <div className="grid items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
+      <div
+        className={`grid items-start gap-4 lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6 lg:[--release-sidebar-width:280px] motion-safe:lg:transition-[grid-template-columns] motion-safe:lg:duration-300 motion-safe:lg:ease-out ${sidebarExpanded ? 'lg:grid-cols-[var(--release-sidebar-width)_minmax(0,1fr)]' : 'lg:grid-cols-[24px_minmax(0,1fr)]'}`}
+      >
         <div className="lg:col-start-2 lg:row-start-1 lg:flex lg:items-end lg:justify-between">
           <PageHeading
             title="Próximos lançamentos"
@@ -222,14 +229,38 @@ export function ReleasesPage() {
             selectedDate={selectedDate}
           />
         </div>
-        <aside className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:border-r lg:border-border lg:pr-6">
-          <ReleaseFilters
-            additionalFilterActive={selectedDate !== null}
-            onClear={handleClearFilters}
-            onGenreChange={handleGenreChange}
-            onPlatformChange={handlePlatformChange}
-            value={filters}
-          />
+        <aside className="min-w-0 lg:relative lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-stretch lg:border-r lg:border-border">
+          <button
+            aria-controls={filtersId}
+            aria-expanded={sidebarExpanded}
+            aria-label={sidebarToggleLabel}
+            className="hidden size-10 place-items-center rounded-lg border border-border bg-app text-content-primary transition-colors hover:border-border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:absolute lg:right-0 lg:top-0 lg:z-10 lg:grid lg:translate-x-1/2"
+            onClick={() => {
+              setSidebarExpanded((expanded) => !expanded);
+            }}
+            title={sidebarToggleLabel}
+            type="button"
+          >
+            <ChevronRight
+              aria-hidden="true"
+              className={`motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out ${sidebarExpanded ? 'rotate-180' : ''}`}
+              size={18}
+            />
+          </button>
+          <div
+            className={`lg:grid lg:overflow-hidden motion-safe:lg:transition-[grid-template-rows,opacity,visibility] motion-safe:lg:duration-300 motion-safe:lg:ease-out ${sidebarExpanded ? 'lg:grid-rows-[1fr]' : 'lg:pointer-events-none lg:invisible lg:grid-rows-[0fr] lg:opacity-0'}`}
+            id={filtersId}
+          >
+            <div className="lg:min-h-0 lg:w-[calc(var(--release-sidebar-width)-1px)] lg:overflow-hidden lg:pr-6">
+              <ReleaseFilters
+                additionalFilterActive={selectedDate !== null}
+                onClear={handleClearFilters}
+                onGenreChange={handleGenreChange}
+                onPlatformChange={handlePlatformChange}
+                value={filters}
+              />
+            </div>
+          </div>
         </aside>
         <div className="min-w-0 lg:col-start-2 lg:row-start-2">
           {actionAnnouncement === null ? null : (

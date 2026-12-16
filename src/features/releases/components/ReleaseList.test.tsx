@@ -104,7 +104,7 @@ describe('ReleaseList', () => {
     expect(screen.queryByText(/Amanhã/)).not.toBeInTheDocument();
   });
 
-  it('keeps one exposed semantic heading per date group across responsive presentations', () => {
+  it('uses one date banner per group with a machine-readable date', () => {
     renderReleaseList(responseWithThreeReleasesAcrossTwoDates);
 
     const todayGroup = screen.getByRole('region', { name: 'Hoje 10 de agosto' });
@@ -113,13 +113,18 @@ describe('ReleaseList', () => {
       level: 2,
       name: 'Hoje 10 de agosto',
     });
-    const mobileCaption = within(todayGroup).getByText('Hoje — 10 de agosto');
-
     expect(dateHeadings).toHaveLength(2);
-    expect(todayHeading).not.toHaveClass('hidden');
-    expect(todayHeading).not.toHaveClass('sm:block');
-    expect(mobileCaption).not.toHaveAttribute('aria-hidden', 'true');
-    expect(mobileCaption).toHaveClass('uppercase', 'sm:hidden');
+    expect(within(todayHeading).getByText('Hoje')).toBeInTheDocument();
+    expect(todayHeading.querySelector('svg')).toBeNull();
+    expect(dateHeadings[1].querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(dateHeadings[0]).getByText('10 de agosto')).toHaveAttribute(
+      'datetime',
+      '2026-08-10',
+    );
+    expect(within(dateHeadings[1]).getByText('11 de agosto')).toHaveAttribute(
+      'datetime',
+      '2026-08-11',
+    );
   });
 
   it('owns direct list items from one heading-labelled list in each neutral date collection', () => {
@@ -138,18 +143,11 @@ describe('ReleaseList', () => {
     expect(outerCollection).not.toHaveAttribute('role');
     expect(lists).toHaveLength(1);
     expect(list).toHaveAttribute('aria-labelledby', heading.id);
-    expect(list).toHaveClass(
-      'grid',
-      'grid-cols-1',
-      'sm:grid-cols-2',
-      'md:grid-cols-3',
-      'lg:grid-cols-4',
-      'xl:grid-cols-5',
-    );
+    expect(list).toHaveClass('release-results-grid');
     expect(items).toHaveLength(2);
     for (const item of items) {
       expect(item.parentElement).toBe(list);
-      expect(item).toHaveClass('sm:[content-visibility:auto]', 'sm:[contain-intrinsic-size:407px]');
+      expect(item).toHaveClass('sm:[content-visibility:auto]', 'sm:[contain-intrinsic-size:340px]');
     }
   });
 });

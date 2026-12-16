@@ -14,6 +14,7 @@ import { CreateListPage } from '@/pages/CreateListPage';
 import { GameDetailsPage } from '@/pages/GameDetailsPage';
 import { HomePage } from '@/pages/HomePage';
 import { HypeRankingPage } from '@/pages/HypeRankingPage';
+import { ListDetailsPage } from '@/pages/ListDetailsPage';
 import { ListsLayout } from '@/pages/ListsLayout';
 import { LoginPage } from '@/pages/LoginPage';
 import { MyListsPage } from '@/pages/MyListsPage';
@@ -80,6 +81,8 @@ export function AppRouter({ authService, listsRepository }: AppRouterProps) {
                     <Route index />
                     <Route path="nova" element={<CreateListPage />} />
                   </Route>
+                  <Route path="favoritos" element={<MyListsPage key="favorites" favoritesOnly />} />
+                  <Route path=":listId" element={<ListDetailsPage />} />
                   <Route path="tier" element={<TierListsPage />}>
                     <Route index />
                     <Route path="nova" element={<CreateListPage initialListType="tier" />} />

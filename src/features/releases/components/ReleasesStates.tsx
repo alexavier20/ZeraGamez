@@ -39,7 +39,7 @@ function StatePanel({
 export function ReleasesLoading(): React.ReactElement {
   return (
     <div className="mt-8" role="status" aria-live="polite" aria-label="Carregando jogos">
-      <div className="grid grid-cols-1 gap-x-3 gap-y-6 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-8 xl:grid-cols-4">
+      <div className="release-results-grid">
         {skeletonIndexes.map((index) => (
           <div
             aria-hidden="true"
