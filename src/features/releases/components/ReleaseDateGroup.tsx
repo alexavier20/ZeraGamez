@@ -40,7 +40,7 @@ export function ReleaseDateGroup({
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-[calc(-1.5px-var(--release-column-gap))] hidden size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-2 ring-app lg:block"
+          className="pointer-events-none absolute top-1/2 left-[calc(-1.5px-var(--release-column-gap))] hidden size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand bg-app ring-2 ring-app lg:block"
         />
         {dayKind !== 'today' ? (
           <CalendarDays
