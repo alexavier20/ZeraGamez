@@ -341,20 +341,18 @@ describe('Zera GameZ', () => {
     expect(info).toHaveBeenCalledTimes(1);
   });
 
-  it('abre com o menu lateral recolhido e preserva os filtros ao reabri-lo', async () => {
+  it('abre com o menu lateral expandido e preserva os filtros ao reabri-lo', async () => {
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/lancamentos');
     render(<AppRouter authService={null} />);
 
-    const toggle = screen.getByRole('button', { name: 'Expandir filtros' });
+    const toggle = screen.getByRole('button', { name: 'Recolher filtros' });
     const panel = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(panel).toHaveClass('lg:invisible');
-
-    await user.click(toggle);
-
-    expect(toggle).toHaveAccessibleName('Recolher filtros');
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).not.toHaveClass('lg:invisible');
+    expect(screen.getByTestId('release-filters-mobile').querySelector('details')).toHaveAttribute(
+      'open',
+    );
 
     const sidebar = screen.getByTestId('release-filters-sidebar');
     const pcFilter = within(sidebar).getByRole('checkbox', { name: 'PC' });

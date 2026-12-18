@@ -50,7 +50,7 @@ export function ReleasesPage() {
   const { loadWantToPlayIds, scopeVersion } = useLists();
   const currentDate = todayInSaoPaulo();
   const [filters, setFilters] = useState<ReleaseFilterSelection>(defaultReleaseFilterSelection);
-  const [sidebarExpanded, setSidebarExpanded] = useState(false);
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [visibleMonth, setVisibleMonth] = useState(() => calendarMonthStart(currentDate));

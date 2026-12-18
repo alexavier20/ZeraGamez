@@ -123,7 +123,7 @@ export function ReleaseFilters({
   return (
     <section aria-label="Filtros de lançamentos">
       <div className="lg:hidden" data-testid="release-filters-mobile">
-        <details className="group border-b border-border">
+        <details className="group border-b border-border" open>
           <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 text-sm font-semibold text-content-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright">
             <SlidersHorizontal aria-hidden="true" size={17} strokeWidth={1.7} />
             Filtros
