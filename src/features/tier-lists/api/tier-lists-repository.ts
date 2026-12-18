@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
+import { normalizeCreateListInput, type CreateListInput } from '@/features/lists/model/lists';
 import { DataError, toDataError } from '@/shared/supabase/data-error';
 
 import { civilDateSchema } from '../../../../shared/contracts/releases';
-import { normalizeCreateListInput, type CreateListInput } from '@/features/lists/model/lists';
 import {
   tierLabels,
   type TierLabel,
@@ -18,8 +18,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export interface TierListsRepository {
   addGame(tierListId: number, game: TierListGame, position: number): Promise<void>;
   createList(userId: string, input: CreateListInput): Promise<TierListSummary>;
+  deleteList(userId: string, tierListId: number): Promise<void>;
   getList(userId: string, tierListId: number): Promise<TierListDetails | null>;
-  listSummaries(userId: string): Promise<readonly TierListSummary[]>;
+  listSummaries(userId: string, favoritesOnly?: boolean): Promise<readonly TierListSummary[]>;
   removeGame(tierListId: number, igdbId: number): Promise<void>;
   moveGame(
     tierListId: number,
@@ -28,6 +29,7 @@ export interface TierListsRepository {
     position: number,
   ): Promise<void>;
   updateList(tierListId: number, input: CreateListInput): Promise<void>;
+  setListFavorite(userId: string, tierListId: number, favorite: boolean): Promise<void>;
 }
 
 const databaseIdSchema = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -43,7 +45,9 @@ const tierListRowSchema = z.object({
   id: databaseIdSchema,
   name: z.string().trim().min(1).max(80),
   description: z.string().max(500).nullable(),
+  is_favorite: z.boolean(),
 });
+const summaryColumns = 'id, name, description, is_favorite';
 const tierListRowsSchema = z.array(tierListRowSchema);
 const tierListItemRowSchema = z.object({
   igdb_id: databaseIdSchema,
@@ -72,6 +76,16 @@ function toItem(row: z.infer<typeof tierListItemRowSchema>): TierListItem {
   };
 }
 
+function toSummary(row: z.infer<typeof tierListRowSchema>, gameCount: number): TierListSummary {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    isFavorite: row.is_favorite,
+    gameCount,
+  };
+}
+
 export function createSupabaseTierListsRepository(client: SupabaseClient): TierListsRepository {
   return {
     async addGame(tierListId, game, position) {
@@ -97,18 +111,31 @@ export function createSupabaseTierListsRepository(client: SupabaseClient): TierL
           name: normalized.name,
           description: normalized.description || null,
         })
-        .select('id, name, description')
+        .select(summaryColumns)
         .single();
 
       if (error !== null) throw toDataError(error);
       const row = parseData(tierListRowSchema, data);
-      return { ...row, gameCount: 0 };
+      return toSummary(row, 0);
+    },
+
+    async deleteList(userId, tierListId) {
+      const { data, error } = await client
+        .from('tier_lists')
+        .delete()
+        .eq('id', tierListId)
+        .eq('user_id', userId)
+        .select('id')
+        .maybeSingle();
+
+      if (error !== null) throw toDataError(error);
+      if (data === null) throw new DataError('permission');
     },
 
     async getList(userId, tierListId) {
       const { data, error } = await client
         .from('tier_lists')
-        .select('id, name, description')
+        .select(summaryColumns)
         .eq('id', tierListId)
         .eq('user_id', userId)
         .maybeSingle();
@@ -127,15 +154,16 @@ export function createSupabaseTierListsRepository(client: SupabaseClient): TierL
       if (itemError !== null) throw toDataError(itemError);
       const items = parseData(tierListItemRowsSchema, itemData).map(toItem);
 
-      return { ...list, gameCount: items.length, items };
+      return { ...toSummary(list, items.length), items };
     },
 
-    async listSummaries(userId) {
-      const { data, error } = await client
+    async listSummaries(userId, favoritesOnly = false) {
+      const query = client
         .from('tier_lists')
-        .select('id, name, description')
+        .select(summaryColumns)
         .eq('user_id', userId)
         .order('created_at', { ascending: false });
+      const { data, error } = await (favoritesOnly ? query.eq('is_favorite', true) : query);
 
       if (error !== null) throw toDataError(error);
       const lists = parseData(tierListRowsSchema, data);
@@ -155,10 +183,7 @@ export function createSupabaseTierListsRepository(client: SupabaseClient): TierL
         counts.set(item.tier_list_id, (counts.get(item.tier_list_id) ?? 0) + 1);
       }
 
-      return lists.map((list) => ({
-        ...list,
-        gameCount: counts.get(list.id) ?? 0,
-      }));
+      return lists.map((list) => toSummary(list, counts.get(list.id) ?? 0));
     },
 
     async moveGame(tierListId, igdbId, tier, position) {
@@ -191,6 +216,19 @@ export function createSupabaseTierListsRepository(client: SupabaseClient): TierL
           description: normalized.description || null,
         })
         .eq('id', tierListId)
+        .select('id')
+        .maybeSingle();
+
+      if (error !== null) throw toDataError(error);
+      if (data === null) throw new DataError('permission');
+    },
+
+    async setListFavorite(userId, tierListId, favorite) {
+      const { data, error } = await client
+        .from('tier_lists')
+        .update({ is_favorite: favorite })
+        .eq('id', tierListId)
+        .eq('user_id', userId)
         .select('id')
         .maybeSingle();
 

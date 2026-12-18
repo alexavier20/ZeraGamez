@@ -19,7 +19,7 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { ZodError } from 'zod';
 
 import { useAuth } from '@/features/auth/context/AuthProvider';
@@ -31,11 +31,13 @@ import {
   type TierListsRepository,
 } from '@/features/tier-lists/api/tier-lists-repository';
 import {
+  tierColors,
   tierLabels,
   type TierLabel,
   type TierListDetails,
   type TierListItem,
 } from '@/features/tier-lists/model/tier-lists';
+import { headerRoutes } from '@/shared/components/header/header.config';
 import { GameRowsLoading, TierBoardLoading } from '@/shared/components/LoadingSkeletons';
 import { getSupabaseClient } from '@/shared/supabase/client';
 import { DataError } from '@/shared/supabase/data-error';
@@ -61,15 +63,6 @@ interface TierGameTooltipPosition {
   readonly left: number;
   readonly top: number;
 }
-
-const tierStyles: Record<TierLabel, { readonly background: string; readonly foreground: string }> =
-  {
-    S: { background: 'bg-brand', foreground: 'text-brand-ink' },
-    A: { background: 'bg-secondary', foreground: 'text-brand-ink' },
-    B: { background: 'bg-bg-secondary', foreground: 'text-text-primary' },
-    C: { background: 'bg-border', foreground: 'text-text-primary' },
-    D: { background: 'bg-app', foreground: 'text-text-primary' },
-  };
 
 function nextPosition(items: readonly TierListItem[]): number {
   return items.reduce((maximum, item) => Math.max(maximum, item.position), -1) + 1;
@@ -367,12 +360,11 @@ function TierRow({
   removingGameId: number | null;
   tier: TierLabel;
 }>) {
-  const style = tierStyles[tier];
-
   return (
     <div className="grid min-h-36 grid-cols-[76px_minmax(0,1fr)] overflow-hidden rounded-xl border border-border bg-bg-secondary sm:grid-cols-[96px_minmax(0,1fr)]">
       <div
-        className={`grid place-items-center font-heading text-xl font-bold ${style.background} ${style.foreground}`}
+        className="grid place-items-center font-heading text-xl font-bold text-brand-ink"
+        style={{ backgroundColor: tierColors[tier] }}
       >
         {tier}
       </div>
@@ -797,12 +789,27 @@ function TierListEditor({
 
 export function TierListPage() {
   const { tierListId: rawTierListId } = useParams();
+  const { state: authState } = useAuth();
+  const userId = authState.status === 'authenticated' ? authState.user.id : null;
   const parsedTierListId =
     rawTierListId !== undefined && /^\d+$/.test(rawTierListId) ? Number(rawTierListId) : NaN;
   const tierListId =
     Number.isSafeInteger(parsedTierListId) && parsedTierListId > 0 ? parsedTierListId : null;
-  const { state: authState } = useAuth();
-  const userId = authState.status === 'authenticated' ? authState.user.id : null;
+
+  return (
+    <TierListDetailsContent
+      key={`${userId ?? ''}:${rawTierListId ?? ''}`}
+      tierListId={tierListId}
+      userId={userId}
+    />
+  );
+}
+
+function TierListDetailsContent({
+  tierListId,
+  userId,
+}: Readonly<{ tierListId: number | null; userId: string | null }>) {
+  const [searchParams, setSearchParams] = useSearchParams();
   const client = useMemo(() => getSupabaseClient(), []);
   const repository = useMemo(
     () => (client === null ? null : createSupabaseTierListsRepository(client)),
@@ -810,14 +817,22 @@ export function TierListPage() {
   );
   const [pageState, setPageState] = useState<PageState>({ status: 'loading' });
   const [gameCount, setGameCount] = useState(0);
-  const [editingMetadata, setEditingMetadata] = useState(false);
+  const editingMetadata = searchParams.get('editar') === '1' && pageState.status === 'ready';
   const [editName, setEditName] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editError, setEditError] = useState<string | null>(null);
   const [savingMetadata, setSavingMetadata] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const savingRef = useRef(false);
+  const activeRef = useRef(false);
   const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (repository === null || userId === null || tierListId === null) {
@@ -834,7 +849,6 @@ export function TierListPage() {
         setGameCount(list?.gameCount ?? 0);
         setEditName(list?.name ?? '');
         setEditDescription(list?.description ?? '');
-        setEditingMetadata(false);
         setEditError(null);
         setPageState(list === null ? { status: 'not-found' } : { status: 'ready', list });
       })
@@ -850,6 +864,13 @@ export function TierListPage() {
   useEffect(() => {
     if (editingMetadata) nameInputRef.current?.focus();
   }, [editingMetadata]);
+
+  const setEditingMetadata = (enabled: boolean) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (enabled) nextParams.set('editar', '1');
+    else nextParams.delete('editar');
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const saveMetadata = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -872,6 +893,7 @@ export function TierListPage() {
     setEditError(null);
     try {
       await repository.updateList(pageState.list.id, normalized);
+      if (!activeRef.current) return;
       const description = normalized.description || null;
       setPageState((current) =>
         current.status === 'ready'
@@ -900,10 +922,10 @@ export function TierListPage() {
     <div>
       <Link
         className="mb-5 inline-flex items-center gap-2 rounded-md text-sm font-semibold text-text-muted transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-bright"
-        to="/minhas-listas/tier"
+        to={headerRoutes.tierLists}
       >
         <ArrowLeft aria-hidden="true" size={17} />
-        Tier Lists
+        Voltar para Tier Lists
       </Link>
 
       {pageState.status === 'loading' ? (

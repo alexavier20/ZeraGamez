@@ -1,23 +1,25 @@
-import { ChevronLeft, ChevronRight, Heart, Pin, Plus, Search, Settings, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Pin, Search, X } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, Outlet, useSearchParams } from 'react-router';
 
 import { DeleteListModal } from '@/features/lists/components/DeleteListModal';
+import { ListCardActions } from '@/features/lists/components/ListCardActions';
 import { isListsOperationCancelled, useLists } from '@/features/lists/context/ListsProvider';
+import { normalizeListSearch, type UserListSummary } from '@/features/lists/model/lists';
+import { TierListCard } from '@/features/tier-lists/components/TierListCard';
+import { useTierLists } from '@/features/tier-lists/hooks/use-tier-lists';
+import { CreateCardLink } from '@/shared/components/CreateCardLink';
 import { EmptyListLogo } from '@/shared/components/EmptyListLogo';
 import { headerRoutes } from '@/shared/components/header/header.config';
 import { ListCardsLoading } from '@/shared/components/LoadingSkeletons';
 
-import type { UserListSummary } from '@/features/lists/model/lists';
+import type { TierListSummary } from '@/features/tier-lists/model/tier-lists';
 
 const LISTS_PER_PAGE = 10;
 
-function normalizeListSearch(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('pt-BR');
-}
+type CollectionItem =
+  | { readonly kind: 'list'; readonly list: UserListSummary }
+  | { readonly kind: 'tier'; readonly list: TierListSummary };
 
 interface ListSummaryProps {
   readonly list: UserListSummary;
@@ -27,50 +29,11 @@ interface ListSummaryProps {
 
 function ListSummary({ list, onDelete, onToggleFavorite }: ListSummaryProps) {
   const listPath = headerRoutes.lists + '/' + String(list.id);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [isUpdatingFavorite, setIsUpdatingFavorite] = useState(false);
-  const settingsRef = useRef<HTMLDivElement>(null);
-  const settingsButtonRef = useRef<HTMLButtonElement>(null);
-  const settingsMenuId = `list-settings-${String(list.id)}`;
   const covers = list.covers
     .filter((cover): cover is string => typeof cover === 'string' && cover.length > 0)
     .slice(0, 3);
   const coverColumnClass =
     covers.length === 1 ? 'grid-cols-1' : covers.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
-  const toggleFavorite = async () => {
-    if (isUpdatingFavorite) return;
-
-    setIsUpdatingFavorite(true);
-    try {
-      await onToggleFavorite(list.id, list.isFavorite !== true);
-    } finally {
-      setIsUpdatingFavorite(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!settingsOpen) return;
-
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (event.target instanceof Node && !settingsRef.current?.contains(event.target)) {
-        setSettingsOpen(false);
-      }
-    };
-    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSettingsOpen(false);
-        settingsButtonRef.current?.focus();
-      }
-    };
-
-    document.addEventListener('pointerdown', closeOnOutsideClick);
-    document.addEventListener('keydown', closeOnEscape);
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsideClick);
-      document.removeEventListener('keydown', closeOnEscape);
-    };
-  }, [settingsOpen]);
-
   return (
     <article className="group relative overflow-hidden rounded-xl border border-border bg-surface transition-colors duration-150 hover:border-brand-bright/70">
       <Link
@@ -98,7 +61,7 @@ function ListSummary({ list, onDelete, onToggleFavorite }: ListSummaryProps) {
         ) : (
           <div aria-hidden="true" className="aspect-[2/1] w-full shrink-0 bg-bg-secondary" />
         )}
-        <div className="surface-dot-texture flex w-full flex-1 items-center justify-between gap-3 border-t border-border px-3 py-2.5">
+        <div className="list-card-footer-texture flex w-full flex-1 items-center justify-between gap-3 border-t border-border px-3 py-2.5">
           <h2 className="flex min-h-8 min-w-0 flex-1 items-center gap-2 font-heading text-sm leading-5 font-semibold text-content-primary">
             {list.systemKey === null ? null : (
               <Pin
@@ -117,75 +80,15 @@ function ListSummary({ list, onDelete, onToggleFavorite }: ListSummaryProps) {
           </span>
         </div>
       </Link>
-      <div className="absolute top-2 right-2 z-10 flex items-start">
-        <button
-          aria-label={
-            list.isFavorite === true
-              ? `Remover ${list.name} dos favoritos`
-              : `Adicionar ${list.name} aos favoritos`
-          }
-          aria-pressed={list.isFavorite === true}
-          className={`flex h-11 w-7 items-center justify-center rounded-lg transition-transform duration-150 hover:scale-110 disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${list.isFavorite === true ? 'text-secondary' : 'text-white'}`}
-          disabled={isUpdatingFavorite}
-          onClick={() => void toggleFavorite()}
-          type="button"
-        >
-          <Heart
-            aria-hidden="true"
-            className="list-card-action-icon"
-            fill="none"
-            size={20}
-            strokeWidth={2.4}
-          />
-        </button>
-        {list.systemKey === null ? (
-          <div className="relative" ref={settingsRef}>
-            <button
-              aria-controls={settingsMenuId}
-              aria-expanded={settingsOpen}
-              aria-label={`Configurações da lista ${list.name}`}
-              className="flex h-11 w-7 items-center justify-center rounded-lg text-white transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
-              onClick={() => {
-                setSettingsOpen((open) => !open);
-              }}
-              ref={settingsButtonRef}
-              type="button"
-            >
-              <Settings
-                aria-hidden="true"
-                className="list-card-action-icon"
-                size={20}
-                strokeWidth={2.4}
-              />
-            </button>
-            {settingsOpen ? (
-              <div
-                className="absolute top-12 right-0 min-w-40 overflow-hidden rounded-xl border border-border bg-surface p-2 shadow-lg shadow-black/50"
-                id={settingsMenuId}
-                aria-label={`Opções da lista ${list.name}`}
-                role="group"
-              >
-                <Link
-                  className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-content-primary transition-colors duration-150 hover:bg-brand-bright/30 hover:text-brand-ink focus-visible:outline-2 focus-visible:outline-brand-bright"
-                  to={listPath}
-                >
-                  Editar
-                </Link>
-                <button
-                  className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-red-700 transition-colors duration-150 hover:bg-red-800/15 focus-visible:outline-2 focus-visible:outline-red-300"
-                  onClick={() => {
-                    setSettingsOpen(false);
-                    onDelete(list);
-                  }}
-                  type="button"
-                >
-                  Excluir
-                </button>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+      <ListCardActions
+        editTo={list.systemKey === null ? listPath : undefined}
+        favorite={list.isFavorite === true}
+        name={list.name}
+        onDelete={() => {
+          onDelete(list);
+        }}
+        onToggleFavorite={(desired) => onToggleFavorite(list.id, desired)}
+      />
     </article>
   );
 }
@@ -196,17 +99,18 @@ export function MyListsPage({ favoritesOnly = false }: { readonly favoritesOnly?
   const isSearching = normalizedSearchQuery.length > 0;
   const lists = useLists();
   const { deleteList, listsState, loadLists, scopeVersion, setListFavorite } = lists;
+  const tierLists = useTierLists({ enabled: favoritesOnly, favoritesOnly: true });
   const [searchParams] = useSearchParams();
   const legacyId = searchParams.get('lista');
   const [deleteTarget, setDeleteTarget] = useState<{
-    readonly list: UserListSummary;
+    readonly item: CollectionItem;
     readonly scopeVersion: number;
   } | null>(null);
   const [isDeletingList, setIsDeletingList] = useState(false);
   const [deleteErrorMessage, setDeleteErrorMessage] = useState<string | null>(null);
   const [favoriteErrorMessage, setFavoriteErrorMessage] = useState<string | null>(null);
   const [listsPage, setListsPage] = useState(0);
-  const activeDeleteList = deleteTarget?.scopeVersion === scopeVersion ? deleteTarget.list : null;
+  const activeDeleteItem = deleteTarget?.scopeVersion === scopeVersion ? deleteTarget.item : null;
   const systemLists =
     listsState.status === 'success'
       ? listsState.lists.filter((list) => list.systemKey !== null)
@@ -216,10 +120,27 @@ export function MyListsPage({ favoritesOnly = false }: { readonly favoritesOnly?
       ? listsState.lists.filter((list) => list.systemKey === null)
       : [];
   const allLists = [...systemLists, ...userLists];
-  const collection = favoritesOnly ? allLists.filter((list) => list.isFavorite === true) : allLists;
+  const collection: CollectionItem[] = allLists
+    .filter((list) => !favoritesOnly || list.isFavorite === true)
+    .map((list) => ({ kind: 'list', list }));
+  if (favoritesOnly && tierLists.state.status === 'success') {
+    collection.push(
+      ...tierLists.state.lists
+        .filter((list) => list.isFavorite)
+        .map((list) => ({ kind: 'tier' as const, list })),
+    );
+  }
+  const loading =
+    listsState.status === 'idle' ||
+    listsState.status === 'loading' ||
+    tierLists.state.status === 'loading';
+  const tierLoadError = favoritesOnly && tierLists.state.status === 'error';
+  const hasLoadError = listsState.status === 'error' || tierLoadError;
   const showCreateCard = !favoritesOnly && !isSearching;
   const displayedLists = isSearching
-    ? collection.filter((list) => normalizeListSearch(list.name).includes(normalizedSearchQuery))
+    ? collection.filter(({ list }) =>
+        normalizeListSearch(list.name).includes(normalizedSearchQuery),
+      )
     : collection;
   const pageCount = Math.ceil(displayedLists.length / LISTS_PER_PAGE);
   const currentPage = Math.min(listsPage, Math.max(0, pageCount - 1));
@@ -240,13 +161,17 @@ export function MyListsPage({ favoritesOnly = false }: { readonly favoritesOnly?
     setDeleteTarget(null);
     setDeleteErrorMessage(null);
   }, []);
-  const confirmDeleteList = useCallback(async () => {
-    if (activeDeleteList === null || isDeletingList) return;
+  const confirmDeleteList = async () => {
+    if (activeDeleteItem === null || isDeletingList) return;
 
     setIsDeletingList(true);
     setDeleteErrorMessage(null);
     try {
-      await deleteList(activeDeleteList.id);
+      if (activeDeleteItem.kind === 'tier') {
+        await tierLists.deleteList(activeDeleteItem.list.id);
+      } else {
+        await deleteList(activeDeleteItem.list.id);
+      }
       setDeleteTarget(null);
     } catch (error) {
       if (!isListsOperationCancelled(error)) {
@@ -259,7 +184,7 @@ export function MyListsPage({ favoritesOnly = false }: { readonly favoritesOnly?
     } finally {
       setIsDeletingList(false);
     }
-  }, [activeDeleteList, deleteList, isDeletingList]);
+  };
 
   useEffect(() => {
     if (listsState.status === 'idle') void loadLists();
@@ -282,6 +207,14 @@ export function MyListsPage({ favoritesOnly = false }: { readonly favoritesOnly?
     },
     [setListFavorite],
   );
+  const toggleTierFavorite = async (listId: number, favorite: boolean) => {
+    setFavoriteErrorMessage(null);
+    try {
+      await tierLists.setFavorite(listId, favorite);
+    } catch {
+      setFavoriteErrorMessage('Não foi possível atualizar os favoritos. Tente novamente.');
+    }
+  };
   if (legacyId && /^\d+$/.test(legacyId))
     return <Navigate replace to={headerRoutes.lists + '/' + legacyId} />;
   return (
@@ -333,10 +266,8 @@ export function MyListsPage({ favoritesOnly = false }: { readonly favoritesOnly?
             {favoriteErrorMessage}
           </p>
         )}
-        {listsState.status === 'idle' || listsState.status === 'loading' ? (
-          <ListCardsLoading />
-        ) : listsState.status === 'error' ? (
-          <div className="rounded-2xl border border-red-400/30 bg-red-500/10 p-6 text-center">
+        {listsState.status === 'error' ? (
+          <div className="mb-5 rounded-2xl border border-red-400/30 bg-red-500/10 p-6 text-center">
             <p className="text-sm text-red-700" role="alert">
               {listsState.message}
             </p>
@@ -348,42 +279,63 @@ export function MyListsPage({ favoritesOnly = false }: { readonly favoritesOnly?
               Tentar novamente
             </button>
           </div>
-        ) : (
+        ) : null}
+        {tierLoadError ? (
+          <div className="mb-5 rounded-2xl border border-red-400/30 bg-red-500/10 p-6 text-center">
+            <p className="text-sm text-red-700" role="alert">
+              Não foi possível carregar as Tier Lists favoritas.
+            </p>
+            <button
+              className="mt-4 rounded-xl border border-red-200/30 px-4 py-2 text-sm font-medium text-red-700"
+              onClick={tierLists.retry}
+              type="button"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        ) : null}
+        {loading ? (
+          <ListCardsLoading />
+        ) : !favoritesOnly && hasLoadError ? null : (
           <div>
             {isSearching ? (
               <p className="mb-5 text-sm text-text-muted" role="status">
-                {displayedLists.length === 0
+                {displayedLists.length === 0 && !hasLoadError
                   ? 'Nenhuma lista encontrada.'
                   : `${String(displayedLists.length)} ${displayedLists.length === 1 ? 'lista encontrada' : 'listas encontradas'}.`}
               </p>
-            ) : displayedLists.length === 0 ? (
+            ) : displayedLists.length === 0 && !hasLoadError ? (
               <p className="mb-5 text-sm text-text-muted">
                 {favoritesOnly
-                  ? 'Nenhuma lista favorita ainda. Use o coração em Minhas listas para adicionar uma.'
+                  ? 'Nenhuma lista favorita ainda. Use o coração em Minhas listas ou Tier Lists para adicionar uma.'
                   : 'Você ainda não criou nenhuma lista.'}
               </p>
             ) : null}
             {visibleLists.length > 0 || showCreateCard ? (
               <div className="grid gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {visibleLists.map((list) => (
-                  <ListSummary
-                    key={list.id}
-                    list={list}
-                    onDelete={(selected) => {
-                      setDeleteErrorMessage(null);
-                      setDeleteTarget({ list: selected, scopeVersion });
-                    }}
-                    onToggleFavorite={toggleListFavorite}
-                  />
-                ))}
+                {visibleLists.map((item) => {
+                  const onDelete = () => {
+                    setDeleteErrorMessage(null);
+                    setDeleteTarget({ item, scopeVersion });
+                  };
+                  return item.kind === 'tier' ? (
+                    <TierListCard
+                      key={`tier-${String(item.list.id)}`}
+                      list={item.list}
+                      onDelete={onDelete}
+                      onToggleFavorite={(favorite) => toggleTierFavorite(item.list.id, favorite)}
+                    />
+                  ) : (
+                    <ListSummary
+                      key={`list-${String(item.list.id)}`}
+                      list={item.list}
+                      onDelete={onDelete}
+                      onToggleFavorite={toggleListFavorite}
+                    />
+                  );
+                })}
                 {!showCreateCard ? null : (
-                  <Link
-                    className="group flex min-h-[190px] w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface text-text-muted transition-colors duration-150 hover:border-brand-bright hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright"
-                    to={headerRoutes.createList}
-                  >
-                    <Plus aria-hidden="true" className="text-brand" size={28} strokeWidth={1.8} />
-                    <span className="text-sm font-medium">Nova lista</span>
-                  </Link>
+                  <CreateCardLink label="Nova lista" to={headerRoutes.createList} />
                 )}
               </div>
             ) : null}
@@ -427,11 +379,12 @@ export function MyListsPage({ favoritesOnly = false }: { readonly favoritesOnly?
           </div>
         )}
       </section>
-      {activeDeleteList === null ? null : (
+      {activeDeleteItem === null ? null : (
         <DeleteListModal
           errorMessage={deleteErrorMessage}
           isDeleting={isDeletingList}
-          list={activeDeleteList}
+          list={activeDeleteItem.list}
+          tierList={activeDeleteItem.kind === 'tier'}
           onClose={closeDeleteModal}
           onConfirm={() => {
             void confirmDeleteList();

@@ -40,7 +40,7 @@ const listActionClassName =
 const addGamesClassName = `${listActionClassName} border-transparent bg-brand text-brand-ink hover:bg-brand-hover`;
 const gamesPageButtonClassName =
   'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-2.5 text-sm font-semibold text-content-primary transition-colors enabled:hover:bg-surface-hover enabled:hover:text-brand-bright disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright';
-const GAMES_PER_PAGE = 10;
+const GAMES_PER_PAGE = { grid: 20, list: 10 } as const;
 
 export function ListDetailsPage() {
   const { listId } = useParams();
@@ -137,7 +137,7 @@ function ListDetails({ list }: { readonly list: UserListSummary }) {
   const [busyGameId, setBusyGameId] = useState<number | null>(null);
   const [isReordering, setIsReordering] = useState(false);
   const [draggedGameId, setDraggedGameId] = useState<number | null>(null);
-  const [gamesView, setGamesView] = useState<'grid' | 'list'>('list');
+  const [gamesView, setGamesView] = useState<'grid' | 'list'>('grid');
   const [dropTarget, setDropTarget] = useState<number | null>(null);
   const [swappedGameIds, setSwappedGameIds] = useState<ReadonlySet<number>>(
     () => new Set<number>(),
@@ -268,7 +268,7 @@ function ListDetails({ list }: { readonly list: UserListSummary }) {
     setErrorMessage(null);
     try {
       await onRemoveGame(list.id, game.igdbId);
-      if (gamesView === 'list' && displayedGames.length === 1 && currentPage > 0) {
+      if (displayedGames.length === 1 && currentPage > 0) {
         setGamesPage((page) => Math.min(page, currentPage - 1));
       }
       setGamesState((current) =>
@@ -327,18 +327,23 @@ function ListDetails({ list }: { readonly list: UserListSummary }) {
   const covers = list.covers
     .filter((cover): cover is string => typeof cover === 'string' && cover.length > 0)
     .slice(0, 3);
+  const listDescription = list.description?.trim();
   const games = gamesState.status === 'success' ? gamesState.games : [];
   const normalizedQuery = query.trim().toLocaleLowerCase('pt-BR');
   const visibleGames = games.filter((game) =>
     game.name.toLocaleLowerCase('pt-BR').includes(normalizedQuery),
   );
-  const pageCount = Math.ceil(visibleGames.length / GAMES_PER_PAGE);
+  const gamesPerPage = GAMES_PER_PAGE[gamesView];
+  const pageCount = Math.ceil(visibleGames.length / gamesPerPage);
   const currentPage = Math.min(gamesPage, Math.max(0, pageCount - 1));
-  const firstGameOnPage = currentPage * GAMES_PER_PAGE;
-  const displayedGames =
-    gamesView === 'list'
-      ? visibleGames.slice(firstGameOnPage, firstGameOnPage + GAMES_PER_PAGE)
-      : visibleGames;
+  const firstGameOnPage = currentPage * gamesPerPage;
+  const displayedGames = visibleGames.slice(firstGameOnPage, firstGameOnPage + gamesPerPage);
+
+  const changeGamesView = (view: typeof gamesView) => {
+    if (gamesView === view) return;
+    setGamesView(view);
+    setGamesPage(0);
+  };
 
   const changeGamesPage = (page: number) => {
     setGamesPage(page);
@@ -371,8 +376,8 @@ function ListDetails({ list }: { readonly list: UserListSummary }) {
     const targetGame = currentGames[position];
     nextGames[currentPosition] = targetGame;
     nextGames[position] = movedGame;
-    const destinationPage = Math.floor(position / GAMES_PER_PAGE);
-    const crossesPage = gamesView === 'list' && destinationPage !== currentPage;
+    const destinationPage = Math.floor(position / gamesPerPage);
+    const crossesPage = destinationPage !== currentPage;
 
     if (crossesPage) gamesHeadingRef.current?.focus();
 
@@ -458,10 +463,10 @@ function ListDetails({ list }: { readonly list: UserListSummary }) {
   return (
     <article
       aria-busy={saving || busyGameId !== null || isReordering || undefined}
-      aria-describedby={descriptionId}
+      aria-describedby={listDescription ? descriptionId : undefined}
       aria-labelledby={titleId}
     >
-      <header className="relative border-b border-border bg-gradient-to-br from-brand/10 via-modal to-modal px-5 py-5 sm:px-7 sm:py-6">
+      <header className="list-details-banner relative rounded-2xl border border-border bg-modal px-5 py-5 sm:px-7 sm:py-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center">
           {covers.length > 0 ? (
             <div className="grid h-36 w-full shrink-0 grid-cols-3 overflow-hidden border border-border bg-bg-secondary sm:w-52">
@@ -489,11 +494,11 @@ function ListDetails({ list }: { readonly list: UserListSummary }) {
             >
               {list.name}
             </h1>
-            <p className="break-words text-sm leading-6 text-text-muted" id={descriptionId}>
-              {list.description === null || list.description.length === 0
-                ? 'Adicione uma descrição para esta lista.'
-                : list.description}
-            </p>
+            {listDescription ? (
+              <p className="break-words text-sm leading-6 text-text-muted" id={descriptionId}>
+                {listDescription}
+              </p>
+            ) : null}
             <p className="text-xs font-semibold text-content-primary">
               {gamesState.status === 'success'
                 ? `${String(games.length)} ${games.length === 1 ? 'jogo' : 'jogos'}`
@@ -665,27 +670,27 @@ function ListDetails({ list }: { readonly list: UserListSummary }) {
             >
               <button
                 aria-controls={`${descriptionId}-games`}
-                aria-pressed={gamesView === 'list'}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${gamesView === 'list' ? 'bg-brand-bright/20 text-content-primary ring-1 ring-inset ring-border' : 'text-text-muted hover:text-content-primary'}`}
-                onClick={() => {
-                  setGamesView('list');
-                }}
-                type="button"
-              >
-                <ListIcon aria-hidden="true" size={18} strokeWidth={1.5} />
-                Lista
-              </button>
-              <button
-                aria-controls={`${descriptionId}-games`}
                 aria-pressed={gamesView === 'grid'}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${gamesView === 'grid' ? 'bg-brand-bright/20 text-content-primary ring-1 ring-inset ring-border' : 'text-text-muted hover:text-content-primary'}`}
                 onClick={() => {
-                  setGamesView('grid');
+                  changeGamesView('grid');
                 }}
                 type="button"
               >
                 <Grid2X2 aria-hidden="true" size={18} strokeWidth={1.5} />
                 Grade
+              </button>
+              <button
+                aria-controls={`${descriptionId}-games`}
+                aria-pressed={gamesView === 'list'}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-bright ${gamesView === 'list' ? 'bg-brand-bright/20 text-content-primary ring-1 ring-inset ring-border' : 'text-text-muted hover:text-content-primary'}`}
+                onClick={() => {
+                  changeGamesView('list');
+                }}
+                type="button"
+              >
+                <ListIcon aria-hidden="true" size={18} strokeWidth={1.5} />
+                Lista
               </button>
             </div>
           </div>
@@ -942,7 +947,7 @@ function ListDetails({ list }: { readonly list: UserListSummary }) {
                 );
               })}
             </ul>
-            {gamesView === 'list' && pageCount > 1 ? (
+            {pageCount > 1 ? (
               <nav
                 aria-label="Paginação dos jogos"
                 className="flex items-center justify-center gap-2 border-t border-border/70 bg-bg-secondary p-2.5 sm:gap-4"

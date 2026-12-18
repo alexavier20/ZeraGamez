@@ -7,7 +7,8 @@ import type { UserListSummary } from '@/features/lists/model/lists';
 interface DeleteListModalProps {
   readonly errorMessage: string | null;
   readonly isDeleting: boolean;
-  readonly list: UserListSummary;
+  readonly list: Pick<UserListSummary, 'name'>;
+  readonly tierList?: boolean;
   readonly onClose: () => void;
   readonly onConfirm: () => void;
 }
@@ -19,6 +20,7 @@ export function DeleteListModal({
   errorMessage,
   isDeleting,
   list,
+  tierList = false,
   onClose,
   onConfirm,
 }: DeleteListModalProps) {
@@ -110,12 +112,21 @@ export function DeleteListModal({
           className="mt-4 pr-10 font-heading text-xl font-semibold text-content-primary"
           id={titleId}
         >
-          Excluir lista?
+          {tierList ? 'Excluir Tier List?' : 'Excluir lista?'}
         </h2>
         <p className="mt-2 text-sm leading-6 text-text-muted" id={descriptionId}>
-          A lista <span className="font-semibold text-content-primary">{list.name}</span>, seus
-          jogos exclusivos e vínculos serão removidos. Jogos usados em outras listas serão
-          preservados. Esta ação não pode ser desfeita.
+          {tierList ? (
+            <>
+              A Tier List <span className="font-semibold text-content-primary">{list.name}</span> e
+              sua classificação de jogos serão removidas. Esta ação não pode ser desfeita.
+            </>
+          ) : (
+            <>
+              A lista <span className="font-semibold text-content-primary">{list.name}</span>, seus
+              jogos exclusivos e vínculos serão removidos. Jogos usados em outras listas serão
+              preservados. Esta ação não pode ser desfeita.
+            </>
+          )}
         </p>
         {errorMessage === null ? null : (
           <p className="mt-4 text-sm text-red-700" role="alert">
@@ -148,7 +159,7 @@ export function DeleteListModal({
             ) : (
               <Trash2 aria-hidden="true" size={18} strokeWidth={1.5} />
             )}
-            {isDeleting ? 'Excluindo…' : 'Excluir lista'}
+            {isDeleting ? 'Excluindo…' : tierList ? 'Excluir Tier List' : 'Excluir lista'}
           </button>
         </div>
       </div>

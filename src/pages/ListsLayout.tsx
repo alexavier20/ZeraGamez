@@ -12,7 +12,7 @@ const sections = [
 ] as const;
 
 export function ListsLayout() {
-  const { listId } = useParams();
+  const { listId, tierListId } = useParams();
   const { listsState, loadLists } = useLists();
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export function ListsLayout() {
 
   return (
     <main className="site-container min-h-[calc(100dvh-3.5rem)] pb-28 pt-5 sm:pb-12 sm:pt-6 lg:pt-7">
-      {listId !== undefined ? (
+      {listId !== undefined || tierListId !== undefined ? (
         <Outlet />
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">

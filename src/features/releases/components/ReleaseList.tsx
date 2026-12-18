@@ -27,7 +27,7 @@ export function ReleaseList({
   const groups = groupReleasesByDate(response.data);
 
   return (
-    <div className="mt-10 space-y-10 sm:mt-12 sm:space-y-12">
+    <div className="mt-4 space-y-10 sm:space-y-12 lg:mt-2">
       {groups.map((group) => (
         <ReleaseDateGroup
           generatedAt={response.meta.generatedAt}

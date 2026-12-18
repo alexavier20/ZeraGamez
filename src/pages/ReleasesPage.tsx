@@ -207,9 +207,9 @@ export function ReleasesPage() {
       className="site-container min-h-[calc(100dvh-3.5rem)] pb-28 pt-5 sm:pb-12 sm:pt-6 lg:pt-7"
     >
       <div
-        className={`grid items-start gap-4 lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6 lg:[--release-sidebar-width:280px] motion-safe:lg:transition-[grid-template-columns] motion-safe:lg:duration-300 motion-safe:lg:ease-out ${sidebarExpanded ? 'lg:grid-cols-[var(--release-sidebar-width)_minmax(0,1fr)]' : 'lg:grid-cols-[24px_minmax(0,1fr)]'}`}
+        className={`grid items-start gap-4 lg:grid-rows-[auto_1fr] lg:gap-x-(--release-column-gap) lg:gap-y-6 lg:[--release-column-gap:2rem] lg:[--release-sidebar-width:200px] motion-safe:lg:transition-[grid-template-columns] motion-safe:lg:duration-300 motion-safe:lg:ease-out ${sidebarExpanded ? 'lg:grid-cols-[var(--release-sidebar-width)_minmax(0,1fr)]' : 'lg:grid-cols-[24px_minmax(0,1fr)]'}`}
       >
-        <div className="lg:col-start-2 lg:row-start-1 lg:flex lg:items-end lg:justify-between">
+        <div className="lg:col-start-2 lg:row-start-1 lg:flex lg:items-end lg:justify-between lg:pt-6">
           <PageHeading
             title="Próximos lançamentos"
             subtitle={releaseSubtitle(selectedDate, state)}

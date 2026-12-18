@@ -35,9 +35,13 @@ export function ReleaseDateGroup({
   return (
     <section aria-labelledby={headingId}>
       <h2
-        className="surface-dot-texture relative flex flex-wrap items-center gap-2 rounded-xl border border-border-brand bg-surface py-6 pr-20 pl-4 font-heading text-lg font-semibold leading-snug text-text-primary sm:py-8 sm:pr-28 sm:pl-5 sm:text-xl"
+        className="release-date-texture relative flex flex-wrap items-center gap-2 rounded-xl border border-border-brand bg-surface py-6 pr-20 pl-4 font-heading text-lg font-semibold leading-snug text-text-primary sm:py-8 sm:pr-28 sm:pl-5 sm:text-xl"
         id={headingId}
       >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-[calc(-1.5px-var(--release-column-gap))] hidden size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-2 ring-app lg:block"
+        />
         {dayKind !== 'today' ? (
           <CalendarDays
             aria-hidden="true"
@@ -58,7 +62,7 @@ export function ReleaseDateGroup({
         </span>
         <img
           alt=""
-          className="pointer-events-none absolute top-1/2 right-3 size-14 -translate-y-1/2 sm:right-5 sm:size-20"
+          className="pointer-events-none absolute top-1/2 right-3 size-12 -translate-y-1/2 sm:right-5 sm:size-18"
           decoding="async"
           height={256}
           src="/assets/images/release-calendar.png"
