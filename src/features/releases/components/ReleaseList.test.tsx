@@ -114,6 +114,7 @@ describe('ReleaseList', () => {
       name: 'Hoje 10 de agosto',
     });
     expect(dateHeadings).toHaveLength(2);
+    expect(todayHeading).toHaveClass('text-2xl');
     expect(within(todayHeading).getByText('Hoje')).toBeInTheDocument();
     expect(todayHeading.querySelector('svg')).toBeNull();
     expect(dateHeadings[1].querySelector('svg')).toHaveAttribute('aria-hidden', 'true');

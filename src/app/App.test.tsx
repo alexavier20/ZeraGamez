@@ -264,7 +264,7 @@ describe('Zera GameZ', () => {
     expectShellOrder();
   });
 
-  it('abre Lançamentos com o título responsivo selecionado no Pencil', async () => {
+  it('abre Lançamentos sem um título visível e mantém os filtros por data', async () => {
     const user = userEvent.setup();
     const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
     render(<AppRouter authService={null} />);
@@ -275,15 +275,10 @@ describe('Zera GameZ', () => {
     const main = screen.getByRole('main', { name: 'Lançamentos' });
 
     expect(window.location.pathname).toBe('/lancamentos');
-    const pageHeading = screen.getByRole('heading', { level: 1, name: 'Próximos lançamentos' });
-    expect(pageHeading).toBeInTheDocument();
+    const pageHeading = screen.getByRole('heading', { level: 1, name: 'Lançamentos' });
+    expect(pageHeading).toHaveClass('sr-only');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByText('Descubra os games que estão chegando')).toBeInTheDocument();
-    expect(pageHeading.parentElement?.parentElement).toHaveClass(
-      'lg:flex',
-      'lg:items-end',
-      'lg:justify-between',
-    );
+    expect(screen.queryByText('Próximos lançamentos')).not.toBeInTheDocument();
     const viewSwitcher = screen.getByRole('group', { name: 'Filtrar por data' });
     const listButton = screen.getByRole('button', { name: 'Todas as datas' });
     const calendarButton = screen.getByRole('button', { name: 'Escolher data' });
@@ -319,14 +314,13 @@ describe('Zera GameZ', () => {
     expect(screen.getAllByText('Eclipse Protocol')).toHaveLength(2);
     expect(fetchReleasesMock).toHaveBeenCalledTimes(1);
 
-    const headingAndSwitcher = pageHeading.parentElement?.parentElement;
+    const headingAndSwitcher = viewSwitcher.parentElement?.parentElement;
     const filters = screen.getByRole('region', { name: 'Filtros de lançamentos' });
 
     expect(
       (headingAndSwitcher?.compareDocumentPosition(filters) ?? 0) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(filters).toHaveClass('mt-6');
 
     expect(main).toHaveClass('site-container', 'pt-5', 'sm:pt-6', 'lg:pt-7');
     expect(releasesLink).toHaveAttribute('aria-current', 'page');
@@ -345,6 +339,9 @@ describe('Zera GameZ', () => {
     const user = userEvent.setup();
     window.history.replaceState({}, '', '/lancamentos');
     render(<AppRouter authService={null} />);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Lançamentos' })).toHaveClass('sr-only');
+    expect(screen.queryByText('Próximos lançamentos')).not.toBeInTheDocument();
 
     const toggle = screen.getByRole('button', { name: 'Recolher filtros' });
     const panel = document.getElementById(toggle.getAttribute('aria-controls') ?? '');
@@ -579,7 +576,7 @@ describe('Zera GameZ', () => {
     render(<AppRouter authService={null} listsRepository={null} />);
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Próximos lançamentos' }),
+      await screen.findByRole('heading', { level: 1, name: 'Lançamentos' }),
     ).toBeInTheDocument();
     expect(await screen.findAllByText('Eclipse Protocol')).toHaveLength(2);
 

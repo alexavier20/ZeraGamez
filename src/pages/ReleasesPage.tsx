@@ -29,7 +29,6 @@ import {
   type ReleasePlatformSelectionKey,
 } from '@/features/releases/model/release-filter-options';
 import { formatReleaseDate } from '@/features/releases/model/release-presentation';
-import { PageHeading } from '@/shared/components/page-heading/PageHeading';
 
 const resultsId = 'release-results';
 const filtersId = 'release-filters';
@@ -200,22 +199,21 @@ export function ReleasesPage() {
   };
 
   const sidebarToggleLabel = sidebarExpanded ? 'Recolher filtros' : 'Expandir filtros';
+  const resultsSubtitle = releaseSubtitle(selectedDate, state);
 
   return (
     <main
       aria-label="Lançamentos"
       className="site-container min-h-[calc(100dvh-3.5rem)] pb-28 pt-5 sm:pb-12 sm:pt-6 lg:pt-7"
     >
+      <h1 className="sr-only">Lançamentos</h1>
       <div
         className={`grid items-start gap-4 lg:grid-rows-[auto_1fr] lg:gap-x-(--release-column-gap) lg:gap-y-6 lg:[--release-column-gap:2rem] lg:[--release-sidebar-width:200px] motion-safe:lg:transition-[grid-template-columns] motion-safe:lg:duration-300 motion-safe:lg:ease-out ${sidebarExpanded ? 'lg:grid-cols-[var(--release-sidebar-width)_minmax(0,1fr)]' : 'lg:grid-cols-[24px_minmax(0,1fr)]'}`}
       >
-        <div className="lg:col-start-2 lg:row-start-1 lg:flex lg:items-end lg:justify-between lg:pt-6">
-          <PageHeading
-            title="Próximos lançamentos"
-            subtitle={releaseSubtitle(selectedDate, state)}
-            titleAccent
-            titleClassName="font-heading text-xl font-semibold text-text-primary sm:text-2xl"
-          />
+        <div className="flex flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:flex-row lg:items-center lg:justify-end lg:gap-4">
+          {resultsSubtitle === undefined ? null : (
+            <p className="text-sm text-text-muted lg:mr-auto">{resultsSubtitle}</p>
+          )}
           <ReleaseCalendarControl
             controlsId={resultsId}
             currentDate={currentDate}

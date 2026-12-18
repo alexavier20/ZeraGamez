@@ -63,7 +63,7 @@ export function ReleaseCalendarControl({
   }
 
   return (
-    <div className="relative mt-4 w-full lg:mt-0 lg:w-auto" ref={rootRef}>
+    <div className="relative w-full lg:w-auto" ref={rootRef}>
       <ReleaseViewSwitcher
         calendarButtonRef={calendarButtonRef}
         calendarExpanded={open}

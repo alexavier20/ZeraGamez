@@ -35,23 +35,23 @@ export function ReleaseDateGroup({
   return (
     <section aria-labelledby={headingId}>
       <h2
-        className="release-date-texture relative flex flex-wrap items-center gap-2 rounded-xl border border-border-brand bg-surface py-6 pr-20 pl-4 font-heading text-lg font-semibold leading-snug text-text-primary sm:py-8 sm:pr-28 sm:pl-5 sm:text-xl"
+        className="release-date-texture relative flex flex-wrap items-center gap-2 rounded-xl border border-border-brand bg-surface py-6 pr-20 pl-4 font-heading text-2xl font-semibold leading-snug text-text-primary sm:py-8 sm:pr-28 sm:pl-5"
         id={headingId}
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-[calc(-1.5px-var(--release-column-gap))] hidden size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand bg-app ring-2 ring-app lg:block"
+          className="pointer-events-none absolute top-1/2 left-[calc(-1.5px-var(--release-column-gap))] hidden size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-border bg-app ring-2 ring-app lg:block"
         />
         {dayKind !== 'today' ? (
           <CalendarDays
             aria-hidden="true"
             className="shrink-0 text-text-muted"
-            size={18}
+            size={20}
             strokeWidth={1.5}
           />
         ) : null}
         {showTodayBadge ? (
-          <span className="rounded-md bg-brand px-2 py-1 text-xs font-semibold text-brand-ink">
+          <span className="rounded-md bg-brand px-2 py-1 text-sm font-semibold text-brand-ink">
             Hoje
           </span>
         ) : null}
